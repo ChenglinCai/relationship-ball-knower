@@ -448,8 +448,10 @@ def window_features(win):
     # A signed "possession" metric inspired by sports momentum charts:
     # positive means you are carrying the ball; negative means they are.
     intensity_delta = round(pursuit - investment, 1)
+    sync_score = clamp100(65 * l["overall"] + 20 * turn_taking(win) + 15 * (1 - min(abs(my_ratio - 0.5) * 2, 1)))
     return {
         "count": len(win),
+        "msg_volume": len(win),
         "text_count": len(txt),
         "my_ratio": round(my_ratio, 3),
         "their_ratio": round(their_ratio, 3),
@@ -460,10 +462,12 @@ def window_features(win):
         "question_balance": round(their_q - my_q, 3),
         "turn_taking": turn_taking(win),
         "warmth": warmth,
+        "warmth_norm": round(max(0, min(100, (warmth + 1) * 50)), 1),
         "volatility": volatility,
         "emotion_ar1": autocorr(vals),
         "lsm": l["overall"],
-        "sync": clamp100(65 * l["overall"] + 20 * turn_taking(win) + 15 * (1 - min(abs(my_ratio - 0.5) * 2, 1))),
+        "sync": sync_score,
+        "connection": round((sync_score + investment) / 2, 1),
         "pursuit": pursuit,
         "investment": investment,
         "intensity_delta": intensity_delta,
@@ -472,14 +476,23 @@ def window_features(win):
     }
 
 
-def build_time_series(messages, bin_days=7):
-    """Weekly-ish relationship replay data. Each point is a 'match minute':
-    who has the ball, how warm the thread feels, and how synchronized the
-    language is. Also emits automatic annotation candidates for the report."""
+def pick_bin_days(start_ts, end_ts):
+    span = max((end_ts - start_ts) // 86400, 1)
+    if span > 365:
+        return 30
+    if span > 90:
+        return 14
+    return 7
+
+
+def build_time_series(messages, bin_days=None):
+    """Relationship replay data. Auto-picks weekly / biweekly / monthly bins."""
     if not messages:
-        return {"bin_days": bin_days, "points": [], "annotations": []}
+        return {"bin_days": 7, "points": [], "annotations": []}
     start = messages[0]["timestamp"]
     end = messages[-1]["timestamp"]
+    if bin_days is None:
+        bin_days = pick_bin_days(start, end)
     points = []
     cur = start
     while cur <= end:
@@ -528,10 +541,14 @@ def main():
     ap.add_argument("--output", required=True)
     ap.add_argument("--relationship-status", choices=["ongoing", "ended", "pursuing"], default="ongoing",
                     help="Used to label recent-vs-final-window stats. The skill should ask the user.")
+    ap.add_argument("--until", help="End date YYYY-MM-DD — drop messages after this (for ended-relationship post-mortems)")
     args = ap.parse_args()
 
     data = load_messages(args.input)
     messages = [m for m in data.get("messages", []) if m["sender"] in ("me", "them")]
+    if args.until:
+        cutoff_ts = int(datetime.strptime(args.until, "%Y-%m-%d").timestamp()) + 86400 - 1
+        messages = [m for m in messages if m["timestamp"] <= cutoff_ts]
     contact = data.get("contact_display", "them")
     if not messages:
         print(json.dumps({"error": "No messages"})); sys.exit(1)
@@ -690,7 +707,11 @@ def main():
         },
     }
     stats["scores"] = compute_scores(stats)
-    stats["time_series"] = build_time_series(messages, bin_days=7)
+    stats["scores"]["simp_index"] = stats["scores"]["pursuit_index"]
+    stats["scores"]["loved_index"] = stats["scores"]["investment_index"]
+    inv = stats["scores"]["investment_index"]
+    stats["scores"]["cold_index"] = max(5, min(95, int((100 - inv) * 0.32 + 16)))
+    stats["time_series"] = build_time_series(messages)
 
     # Window snapshot: call it "recent 30 days" only for ongoing/pursuing.
     # For ended relationships this exact same slice is named "final month".
