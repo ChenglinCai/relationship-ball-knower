@@ -1,0 +1,22 @@
+{
+  "name": "she-loves-me-not",
+  "version": "1.0.0",
+  "description": "Local iMessage relationship analysis — reads a thread, computes texting stats, and renders a styled report. Framed for American dating.",
+  "scripts": {
+    "list": "node scripts/list_chats.mjs",
+    "extract": "node scripts/extract_messages.mjs"
+  },
+  "keywords": [
+    "imessage",
+    "relationship-analysis",
+    "dating",
+    "photon"
+  ],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@photon-ai/imessage-kit": "^3.0.0",
+    "better-sqlite3": "^12.11.1"
+  }
+}
