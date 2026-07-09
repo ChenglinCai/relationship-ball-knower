@@ -1,0 +1,265 @@
+{
+  "relationship_status": "ended",
+  "title": "A real, largely mutual, ~two-year relationship that started as classmates and ended in fall 2021 from an anxious–avoidant mismatch — not one-sided love, not being used, just two stressed students who couldn't meet each other in the other's emotional language when it mattered most",
+  "one_sentence_verdict": "She loved you — for two years, genuinely — and what broke it wasn't absence of love, but two attachment styles failing to catch each other at the most vulnerable moment.",
+  "overall_verdict": "This isn't really a 'does she love me' question — she did, for two years, in a real way. It was a mostly mutual, joy-heavy teenage relationship that ended on an anxious-pursue / avoidant-withdraw mismatch, plus two people who hadn't yet learned how to care for each other under college-prep pressure. On 2021-09-25 she handed you an instruction manual for how she works when she's hurting; you couldn't read it then. Looking back, what you owe yourself isn't another explanation from her — it's a gentler, more accurate conclusion: she cared, you tried, you were both just young, and you didn't catch each other.",
+  "score_interpretation": {
+    "pursuit": {
+      "score": 69,
+      "read": "You initiated slightly more overall (61% vs 39%), but that's not one-sided chasing — in a mutual relationship you're just the one who opens conversations more often. The imbalance only becomes obvious in the final month.",
+      "derivation": "From pursuit_index=69, initiation ratio 0.612, message ratio 0.498:0.502"
+    },
+    "investment": {
+      "score": 75,
+      "read": "For two years she replied actively (often faster, higher positive-emotion ratio), called you baby, said I love you, peaked near 800 messages from her side in one month, and on 9-25 rare self-disclosure of how she processes hurt — all signs of deep care. She wasn't uncaring; she loved in a different currency, and by the end she was depleted too.",
+      "derivation": "From investment_index=75, their message share 0.502, higher positive emotion ratio"
+    },
+    "sync": {
+      "score": 78,
+      "read": "For most of two years your linguistic rhythm matched tightly (LSM 0.92) — you could actually talk to each other.",
+      "derivation": "From sync_index=78, LSM=0.919"
+    }
+  },
+  "relationship_timeline": {
+    "headline": "Over two years, pet names went from dalao/giao to baby/babe, then back to transactional 'you' — a full EKG of the relationship.",
+    "turning_point": {
+      "date": "2021-09-24 to 2021-09-25",
+      "label": "Anxious pursue × avoidant withdraw — head-on collision",
+      "numeric_evidence": "After September, pursuit/investment curves diverge; final 30 days only 12 messages; LSM drops from 0.92 to 0.55.",
+      "textual_evidence": "You (9-24): 'When one person is upset, the other should make time… anyway you've killed my expectations.' Her (9-25 01:53): 'Everyone expresses sadness differently… I'm not ignoring you, I'm trying to solve my own problems.'",
+      "interpretation": "Nobody was 'wrong,' but nobody caught the other. It wasn't one fight — it was two weeks of pursue–withdraw that wore down two years."
+    },
+    "chapters": [
+      {
+        "range": ["2019-04-02", "2020-02-28"],
+        "title": "Chapter 1 · Classmates & banter",
+        "narrative": "Everything grew out of competitions and schoolwork. You roasted each other, called each other dalao/giao, messages were errands and jokes — no 'love' word yet, but frequency was quietly climbing. Two stressed students embedding each other into daily life through chat.",
+        "metrics": ["Volume: sporadic → steady", "Initiation nearly equal", "Pet names: comrade/boss"],
+        "quotes": [
+          {"date": "2019-04-02", "speaker": "me", "text": "dalao", "why_it_matters": "Earliest teasing nickname — relationship starts in classmate zone"},
+          {"date": "2019-04", "speaker": "me", "text": "What's your WeChat?", "why_it_matters": "Classmate → WeChat — connection formalized"}
+        ]
+      },
+      {
+        "range": ["2020-03-01", "2020-12-31"],
+        "title": "Chapter 2 · From jokes to 'I love you'",
+        "narrative": "March 2020, first 'I love you' — still wrapped in giao jokes, but the tone had shifted. By year-end 'baby' stuck. You weren't just competition partners anymore; intimate language confirmed you were special to each other.",
+        "metrics": ["2020-03 first 'I love you'", "2020-12 'baby' solidifies", "Goodnight ritual emerging"],
+        "quotes": [
+          {"date": "2020-03", "speaker": "me", "text": "I love you (first time, still playful)", "why_it_matters": "Emotional language lands for the first time"},
+          {"date": "2020-12", "speaker": "them", "text": "baby", "why_it_matters": "Nickname upgrade — entering lover language"}
+        ]
+      },
+      {
+        "range": ["2021-01-01", "2021-08-31"],
+        "title": "Chapter 3 · Peak baby era",
+        "narrative": "H1 2021, baby/babe daily, goodnights and I love you became air. August: 'baby' ×36 in one month — temperature peak. Sternberg intimacy and passion both full here: school, competitions, pandemic online class — almost all daily life shared.",
+        "metrics": ["2021-08 baby×36", "Positive:negative ~4.3:1", "LSM peak 85", "~1000 msgs/month"],
+        "quotes": [
+          {"date": "2021-08", "speaker": "them", "text": "baby ×36 that month", "why_it_matters": "Nickname density at relationship peak"},
+          {"date": "2021-06", "speaker": "them", "text": "Goodnight! Love you!", "why_it_matters": "June integrity conflict repaired same night — elasticity still there"}
+        ]
+      },
+      {
+        "range": ["2021-09-01", "2021-09-30"],
+        "title": "Chapter 4 · Two weeks of pursue–withdraw",
+        "narrative": "September: both low, completely different languages. You wanted presence and proof; she wanted space to process alone. You started scorekeeping goodnights, 'heh' and 'I don't expect anything anymore'; she sent a textbook self-disclosure at 1:53am on 9-25 — read as not caring at the time.",
+        "metrics": ["Warmth cliff", "Pursuit spikes", "Her investment drops", "Repair fails"],
+        "quotes": [
+          {"date": "2021-09-21", "speaker": "me", "text": "You forgot goodnight without even feeling guilty", "why_it_matters": "Anxious style turns ritual into loyalty test"},
+          {"date": "2021-09-25", "speaker": "them", "text": "I'm not ignoring you — I'm trying to solve my own problems", "why_it_matters": "She handed you the manual — hurt needs solitude, not absence of love"}
+        ]
+      },
+      {
+        "range": ["2021-10-01", "2021-12-31"],
+        "title": "Chapter 5 · Quiet ending",
+        "narrative": "Oct 7 you apologized; she closed with 'let's stay friends' — calm, no drama, avoidant goodbye already done internally. December back to competition logistics. Final 30 days: 12 messages — symmetry collapsed at the end, but that's not the whole two-year picture.",
+        "metrics": ["2021-10-07 breakup", "Final 30 days: 12 msgs", "LSM → 0.55"],
+        "quotes": [
+          {"date": "2021-10-07", "speaker": "them", "text": "Let's stay friends then", "why_it_matters": "Avoidant quiet door-close"},
+          {"date": "2021-10-08", "speaker": "me", "text": "Anyone who easily agrees to stay friends never cared", "why_it_matters": "Core fear exposed — need to be uniquely, specially chosen"}
+        ]
+      }
+    ],
+    "event_annotations": [
+      {"date": "2020-03-15", "type": "first_vulnerability", "label": "First 'I love you'", "description": "Emotional language appears — crosses from classmates to lovers.", "quote": "I love you"},
+      {"date": "2020-12-01", "type": "peak_sync", "label": "Baby nickname sticks", "description": "Intimate nickname stabilizes; shared couple language forms.", "quote": "baby"},
+      {"date": "2021-06-20", "type": "repair", "label": "Post-conflict repair", "description": "June integrity fight repaired same night with 'goodnight! love you!' — mid-relationship elasticity was high.", "quote": "Goodnight! Love you!"},
+      {"date": "2021-08-15", "type": "peak_sync", "label": "Relationship peak", "description": "August message volume and 'baby' density peak — intimacy and passion both full.", "quote": "baby×36/month"},
+      {"date": "2021-09-21", "type": "warmth_drop", "label": "Goodnight becomes battlefield", "description": "You start scorekeeping goodnights — anxious protest behavior kicks in.", "quote": "You forgot goodnight without guilt"},
+      {"date": "2021-09-25", "type": "first_vulnerability", "label": "She hands you the manual", "description": "Rare self-disclosure: hides when hurting, needs solitude, withdrawal ≠ not loving.", "quote": "I'm not ignoring you — solving my own problems"},
+      {"date": "2021-10-07", "type": "ending", "label": "Quiet ending", "description": "You apologize; she closes with 'friends' — goodbye already done inside.", "quote": "Let's stay friends then"}
+    ]
+  },
+  "investment_model": {
+    "satisfaction": {"score": 72, "read": "High satisfaction at peak — daily weaving, goodnights, lots of I love you", "evidence": "Intimacy 78, passion 62"},
+    "alternatives": {"score": 35, "read": "College-prep pressure gave both exits, but no clear third-party pivot", "evidence": "Chat anchored in school/competitions"},
+    "investment": {"score": 80, "read": "Two years high-frequency daily life, shared stress, nicknames and rituals deeply bound", "evidence": "11,074 messages, hundreds of baby nicknames"},
+    "commitment": {"score": 45, "read": "Boyfriend/girlfriend ~two years, but little concrete future planning", "evidence": "Commitment stayed at 'we're together now'"},
+    "model_read": "High investment + high intimacy + medium commitment. Real stickiness, but teenage capacity and attachment mismatch kept commitment from growing into shared future-building."
+  },
+  "attachment_dynamics": {
+    "user": {"style": "Anxious-preoccupied — high anxiety, low avoidance. Hyperactivating strategies (scorekeeping, chasing, protest, sulking) spike at the end", "anxiety": "High", "avoidance": "Low"},
+    "partner": {"style": "Avoidant-leaning (secure at peak)", "anxiety": "Medium", "avoidance": "High under stress"},
+    "dyadic_loop": "After this cycle no recovery: 9-26 she said 'baby' once more then went quiet until 10-07 you apologized and she closed with 'friends.' The tighter you chased, the harder she shut the door."
+  },
+  "responsiveness_and_intimacy": {
+    "responsiveness_grade": "Peak: A, ending: D",
+    "intimacy_process_read": "Median reply: you 1 min, her 2 min. Reis & Shaver 'responsiveness' was full at peak; channel closed after September."
+  },
+  "synchrony_and_coregulation": {
+    "lsm_read": "LSM 0.919 — high — linguistic styles mirrored for two years.",
+    "emotion_dynamics_read": "Overall positive:negative ~4.3:1 (you 3.5:1, her 5.4:1) — healthy long-run ratio; negativity concentrated in final two months.",
+    "who_carries_the_ball": "You initiated slightly more (49.8% vs 50.2% — nearly even). Real imbalance only in the final month: you chased, wanted presence, apologized; she withdrew — endgame pursue–withdraw, not a two-year simp arc."
+  },
+  "social_penetration": {
+    "depth_level": "Deep intimacy (past surface daily life)",
+    "depth_read": "School, competitions, friend circles, family minutiae all shared; her 9-25 self-disclosure rare. Deep on Social Penetration scale, but couldn't sustain through the ending."
+  },
+  "clinical_read": {
+    "pattern_name": "Anxious–avoidant trap",
+    "formulation": "You didn't lose to 'no love' — you lost to mismatched attachment languages. You're anxious: presence, goodnight, being answered = proof of love. She's avoidant under stress: space, solitude, hiding hurt behind a smile. September 2021 you were both low; you chased harder, she retreated deeper — classic pursue–withdraw in two weeks burned two years.",
+    "what_the_user_may_be_repeating": "Treating rituals (goodnight/instant reply) as loyalty tests; using sulking and 'I don't expect anything' as pressure.",
+    "what_the_partner_may_have_been_protecting": "Autonomy and self-regulation — withdrawal protected her, not coldness; she couldn't hold your chase."
+  },
+  "prescription": {
+    "stop_doing": [
+      {"action": "Stop reading her calm goodbye as 'she never cared'", "reason": "Avoidant calm endings often mean she already grieved internally; turning that into 'proof of no love' leaves you with a distorted story and more pain", "quote": "You said agreeing to friends means never caring — but 2021 she called you baby hundreds of times and said I love you dozens of times. That doesn't erase because the ending was quiet."},
+      {"action": "In the next relationship, stop scorekeeping rituals (goodnight/reply speed) as loyalty KPIs", "reason": "'You forgot goodnight without guilt' turns love into metrics; for someone who needs space, scorekeeping = pressure = more distance", "quote": "9-21 goodnight scorekeeping / 9-24 'fine, no more goodnight, heh'"}
+    ],
+    "start_doing": [
+      {"action": "Use this as a mirror for your anxious triggers", "timing": "Now, as post-mortem", "reason": "Your deepest button is 'not prioritized, not special.' See it clearly so next time you don't answer with despair and protest", "script": "To yourself: 'When I start scorekeeping or saying I don't expect anything, that's abandonment fear talking — not facts.'"},
+      {"action": "Respect different emotional languages", "timing": "Next relationship", "reason": "Some people heal through presence, others through solitude. She gave you the manual on 9-25 — you couldn't read it then", "script": "'Tell me when you need space — I won't read it as you not loving me.' Said in September 2021, the ending might have looked different."}
+    ],
+    "closing_note": "This is a post-mortem, not a battle plan. Goal is closure and growth: admit it was real, mutual, and often joyful; it ended on attachment mismatch and teenage limits, not betrayal or absence of love. Leaving with this accurate version is healthier than 'she never cared.'"
+  },
+  "key_findings": [
+    {"title": "Nickname evolution: a two-year EKG", "quote": "2019 dalao/giao → 2020-03 I love you → 2021-08 baby×36 → 2021-09-26 last 'baby' → 2021-10-07 let's stay friends", "analysis": "No psychology needed — nickname density alone shows birth, peak, cliff, and end. August 2021 peak; September drop; October curtain."},
+    {"title": "She gave you an instruction manual — you didn't read it in time", "quote": "'Everyone expresses sadness differently… I'm not ignoring you, I'm trying to solve my own problems' (2021-09-25 01:53)", "analysis": "The most important line in the log. She explained her avoidant mechanism — hides hurt, needs solitude, withdrawal ≠ not loving. Not a breakup speech; a plea and explanation. You read 'I need space' as 'I don't care.'"},
+    {"title": "Goodnight: how a ritual became a battlefield", "quote": "'You forgot goodnight without guilt' (9-21) / 'Fine, no more goodnight, heh' (9-24)", "analysis": "For you, goodnight = 'do you still care?' For her, something she gives when state allows. Scorekeeping turned small into test; 'heh' turned test into accusation — anxious protest pushing avoidant further away."},
+    {"title": "June repaired, September didn't — difference is timing, not conflict size", "quote": "June integrity fight → 'goodnight! love you!' vs October → 'let's stay friends'", "analysis": "You initiated repair both times. June she met you; October she'd already closed internally. The relationship died from two weeks pursue–withdraw, not one argument."},
+    {"title": "The harsh breakup line exposed your core fear", "quote": "'Anyone who easily agrees to stay friends never cared' (2021-10-08 00:52)", "analysis": "Surface accusation, underlying need: to be uniquely special, unable to accept being downgraded calmly. 'She never cared' protects you — but it's not the fuller truth."}
+  ],
+  "verdict": "This isn't really a 'does she love me' question — she did, for two years, in a real way. It was a mostly mutual, joy-heavy teenage relationship that ended on anxious-pursue / avoidant-withdraw mismatch. On 2021-09-25 she handed you the manual; you couldn't read it then. What you owe yourself is a gentler, more accurate conclusion: she cared, you tried, you were both young, and you didn't catch each other.",
+  "strategist": {
+    "core_problem": "You didn't lose to no love — you lost to mismatched attachment. Anxious: presence, goodnight, answers = love. Avoidant under stress: space, solitude, smile over hurt. September 2021 both low; you chased, she retreated; pursue–withdraw burned two years in two weeks.",
+    "stop_doing": [
+      {"action": "Stop reading her calm goodbye as 'she never cared'", "reason": "Avoidant calm endings mean internal goodbye already happened; 'proof of no love' distorts the story", "quote": "2021 she called you baby hundreds of times — that doesn't erase because the ending was quiet."},
+      {"action": "Stop scorekeeping rituals as loyalty tests", "reason": "Goodnight KPIs turn love into audit; for space-needing partners, audit = pressure", "quote": "9-21 goodnight scorekeeping / 9-24 'heh'"}
+    ],
+    "start_doing": [
+      {"action": "Mirror your anxious triggers", "timing": "Now", "reason": "Deepest button: not prioritized. See it before protest takes over", "script": "When I scorekeep, that's fear — not facts."},
+      {"action": "Respect different emotional languages", "timing": "Next relationship", "reason": "She gave you the manual on 9-25", "script": "Tell me when you need space — I won't read it as rejection."}
+    ],
+    "roadmap": "Post-mortem for closure: admit real, mutual, often joyful; ended on mismatch and teenage limits, not betrayal. Leave with the accurate version.",
+    "walkaway_point": {"value": null, "evidence_level": "not_applicable", "reason": "Ended October 2021 — no walk-away needed. If you consider reconnecting, ask: do you want her, or the feeling of being uniquely chosen?"}
+  },
+  "personality": {
+    "user_attachment": "Anxious-preoccupied — hyperactivating at the end (scorekeeping, chasing, protest)",
+    "partner_attachment": {
+      "value": "Avoidant-leaning (secure capacity at peak)",
+      "evidence_level": "medium-high",
+      "reason": "Peak showed full intimacy (initiative, affection, I love you); under stress default is withdraw + hide hurt + calm exit. Her 9-25 monologue is textbook avoidant self-description.",
+      "observable_signals": ["Needs space under stress", "Hides hurt", "Calm breakup"]
+    },
+    "pursue_distance_cycle": true,
+    "pursue_distance_loop": {
+      "trigger": "9-24 you escalated unmet presence into protest: 'you've killed my expectations'",
+      "retreat": "She didn't soothe immediately — 1:53am long explanation of needing space, then low responsiveness",
+      "escalation": "You kept chasing (9-25 'company always works' 'right dear?')",
+      "deterioration": "No recovery: 9-26 last 'baby' then silence until 10-07 apology and 'friends' close"
+    },
+    "emotional_availability": {
+      "level": "High at peak, low at end",
+      "evidence": "Two years high availability; September she said she's 'solving her own problems' and closed the channel",
+      "risk_note": "Endgame: more you invested, more she shut down — not because you're not enough, but languages collided when you needed each other most"
+    },
+    "user_communication": "Emotional + direct (says when upset, can escalate to sulking)",
+    "partner_communication": "Reserved + withdraws to self-regulate",
+    "user_love_language": "Quality time + words of affirmation (presence, goodnight, being answered)",
+    "partner_love_language": "Quality time on her terms — can't give when scorekept",
+    "love_language_mismatch": true
+  },
+  "emotional_asymmetry": {
+    "symmetry_score": 6.8,
+    "symmetry_derivation": "Through 2021-12-31: you 5519 vs her 5554 messages (~50/50); initiation 49.8% / 50.2%. Mostly mutual — collapse only at the end when you chased and she withdrew.",
+    "anchor_person": "me",
+    "anchor_description": "Both invested deeply; in September's endgame you became the anchor — cared more, initiated more, harder to let go; she became the float, withdrawing.",
+    "conflict_pattern": "June integrity conflict repaired same night; September neglect/goodnight conflict didn't — difference is she was already withdrawing internally in September.",
+    "power_dynamics": "You initiated topics slightly more overall; imbalance of least interest only at the end when her energy dropped.",
+    "key_turning_point": {
+      "date": "2021-09-24 to 2021-09-25",
+      "event": "You wanted presence as proof; she wanted space to regulate. Two attachment languages collided head-on — neither wrong, neither caught the other."
+    }
+  },
+  "relationship_type": "Ended (was official)",
+  "relationship_label": "Real, largely mutual ~two-year relationship from classmates — ended fall 2021 on anxious–avoidant mismatch",
+  "relationship_trend": "Gone cold (officially ended October 2021)",
+  "relationship_stage": {
+    "stage": "Cooling off",
+    "stage_description": "Full lifecycle: 2019 classmates → H1 2020 official → peak 2020–2021 (baby, boyfriend/girlfriend, goodnights) → September 2021 cliff → October 7 breakup → December logistics only.",
+    "is_situationship": false,
+    "situationship_evidence": "Not situationship — long-term baby nicknames, explicit boyfriend/girlfriend, goodnight ritual, lots of I love you. Recognized relationship.",
+    "stage_risk": "Already ended — value is understanding how and why, not advancing",
+    "advancement_path": {"value": null, "evidence_level": "not_applicable", "reason": "Ended October 2021; she reframed as friends. Post-mortem only unless you explicitly want reconnection advice."}
+  },
+  "simp_description": "You initiated slightly more overall (61% vs 39%) — not one-sided. Imbalance only in the final month: you chased, wanted presence, apologized; she withdrew.",
+  "love_description": "Two years active replies, baby nicknames, I love you, peak ~800 msgs/month from her, 9-25 self-disclosure — deep care. Not uncaring; different love language; depleted at the end.",
+  "danger_warnings": [],
+  "language_patterns": {
+    "pronoun_we_ratio": "'We/us': you 191 / her 175 — balanced couple language long-term",
+    "hedging_density": "Your hedging (215) > hers (143) — you leave linguistic room, but emote directly when activated",
+    "future_orientation": "Low — chat anchored in near-term school/competitions/meetups, little explicit 'our future' planning",
+    "emotional_valence_ratio": "Overall ~4.3:1 positive:negative — healthy long-run; negativity in final two months",
+    "conditional_density": "Low for both",
+    "key_linguistic_finding": "Nickname evolution is the EKG: 2019 dalao/giao → 2020-03 I love you → 2020-12 baby → 2021 peak baby×36 → September tension → 9-26 last baby → 10-07 friends. Full circle back to transactional 'you.'"
+  },
+  "sternberg": {
+    "passion": 62,
+    "passion_signals": ["Long-term baby nicknames, lots of I love you", "Clear jealousy/possessiveness", "I miss you", "Wanting to meet"],
+    "intimacy": 78,
+    "intimacy_signals": ["Two years daily weaving", "Rare self-disclosure 9-25", "Shared high-pressure contexts", "Stable goodnight ritual"],
+    "commitment": 45,
+    "commitment_signals": ["Boyfriend/girlfriend ~two years", "June conflict repaired same night", "Little concrete shared future planning"],
+    "love_type": "Romantic tending toward consummate — highest intimacy, steady passion, commitment limited by age and college-prep pressure"
+  },
+  "gottman": {
+    "positive_negative_ratio": 4.3,
+    "ratio_derivation": "Lexicon base 4.28:1. Text review: negativity rises in final two months, no contempt-level attacks",
+    "horsemen_detected": ["Criticism (mild, ending)", "Stonewalling (her withdrawal/silence at end)"],
+    "risk_level": "Medium (ending phase only)",
+    "repair_attempts": {
+      "who_initiates": "me",
+      "method": "Direct expression + pursuit (June); apology (Oct 7)",
+      "partner_response": "June: met you ('goodnight! love you!'). October: already closed internally — 'friends'",
+      "success_rate": "High mid-relationship repair elasticity; endgame repair failed — timing, not only method"
+    }
+  },
+  "personality_portrait": {
+    "user": {
+      "core_traits": ["High investment, emotionally expressive", "Needs to feel uniquely chosen", "Uses goodnight as love proof", "Direct in conflict", "Self-protects with sarcasm/sulking when hurt"],
+      "defense_mechanisms": [
+        {"type": "Protest behavior", "trigger": "Feeling ignored", "evidence": "'You forgot goodnight without guilt' (9-21)", "real_meaning": "Anxious hyperactivation — goodnight as daily 'do you still care?'"},
+        {"type": "Sulking withdrawal", "trigger": "Needs unmet", "evidence": "'You've killed my expectations' (9-24)", "real_meaning": "Real ask is 'please come care for me' — accelerates avoidant exit"},
+        {"type": "Denigrating defense", "trigger": "Accepted as friends calmly", "evidence": "'Anyone who easily agrees to friends never cared' (10-08)", "real_meaning": "Reframes her calm as 'never cared' to protect self"}
+      ],
+      "core_fear": {"value": "Abandonment + not special enough", "evidence_level": "high", "evidence": "Endgame trilogy points to need for active, exclusive care"},
+      "core_needs": "Be approached, be prioritized, be present with",
+      "needs_behavior_map": [{"behavior": "Goodnight scorekeeping", "need": "Daily verifiable 'you still care'", "decode": "Ritual → loyalty test"}],
+      "trust_architecture": "Deep trust, maintained by consistent partner behavior",
+      "big_five_sketch": {"conscientiousness": "High", "neuroticism": "Medium-high", "agreeableness": "Medium", "openness": "Medium-high", "extraversion": "High"}
+    },
+    "partner": {
+      "core_traits": ["Warm but self-contained", "Withdraws inward under stress", "Needs autonomy to regulate", "Meta-aware of emotions", "Calm goodbye style"],
+      "defense_mechanisms": [
+        {"type": "Withdrawal to self-regulate", "trigger": "Low mood + emotional demands", "evidence": "'I put sadness under when I'm happy… need our own time' (9-25)", "real_meaning": "Avoidant default — retreat to process, not cruelty"},
+        {"type": "Affect masking", "trigger": "Own unhappiness", "evidence": "'Everyone expresses sadness differently'", "real_meaning": "Looks okay while struggling — hard for you to see she was hurting too"}
+      ],
+      "core_fear": {"value": null, "evidence_level": "medium", "reason": "Likely fear of being engulfed / losing autonomy", "observable_signals": ["Space under stress", "Hides hurt", "Calm exit"]},
+      "core_needs": "Closeness with trust and space",
+      "needs_behavior_map": [{"behavior": "Active goodnight and I love you at peak", "need": "Love on her own rhythm", "decode": "Wants spontaneous care, not audited care"}],
+      "trust_architecture": "Peak proved depth; ending proved she exits quietly when she must",
+      "big_five_sketch": {"conscientiousness": "High", "neuroticism": "Medium", "agreeableness": "Medium-high", "openness": "Medium-high", "extraversion": "Medium"}
+    }
+  }
+}

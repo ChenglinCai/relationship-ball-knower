@@ -87,7 +87,8 @@ python3 scripts/build_chat_history.py --input data/messages.json \
   --relationship-status ongoing
 
 # 5. (AI step) read data/stats.json + data/chat_history.txt and write
-#    data/analysis.json following references/report-schema.md
+#    data/analysis.json in **English** following references/report-schema.md
+#    (see references/sample-analysis-en.json for a full example)
 
 # 6. Build the report
 python3 scripts/generate_html_report.py \

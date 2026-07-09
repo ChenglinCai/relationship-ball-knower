@@ -203,7 +203,7 @@ def render_event_timeline(events):
           <div class="event-date">{escape_html(e.get('date', ''))}</div>
           <div class="event-label">{escape_html(e.get('label', ''))}</div>
           <p class="event-desc">{escape_html(e.get('description', ''))}</p>
-          {f'<blockquote class="event-quote">「{q}」</blockquote>' if q else ''}
+          {f'<blockquote class="event-quote">"{q}"</blockquote>' if q else ''}
         </article>""")
     return "\n".join(items)
 
@@ -224,7 +224,7 @@ def render_relationship_chapters(timeline):
             quotes.append(f"""
             <blockquote class="chapter-quote">
               <span class="chapter-quote-meta">{escape_html(q.get('date', ''))} · {sp}</span>
-              「{escape_html(q.get('text', ''))}」
+              "{escape_html(q.get('text', ''))}"
               <em>{escape_html(q.get('why_it_matters', ''))}</em>
             </blockquote>""")
         ch_html.append(f"""
@@ -293,7 +293,7 @@ def render_time_series_script(replay_js):
     if not replay_js:
         return ""
     return f"""
-// 关系时间线动态回放
+// Relationship timeline replay
 (function() {{
   const r = {replay_js};
   const el = document.getElementById('replayChart');
@@ -306,14 +306,14 @@ def render_time_series_script(replay_js):
   const eventList = document.getElementById('eventList');
   slider.max = r.labels.length - 1;
 
-  // 渲染事件列表
+  // Event sidebar
   const typeIcon = {{peak_sync:'💜', peak_pursuit:'🔥', warmth_drop:'📉', coldest_window:'🧊', first_vulnerability:'💬', ending:'🚪', event:'📌'}};
   (r.events || []).forEach((e, i) => {{
     const card = document.createElement('article');
     card.className = 'event-card';
     card.dataset.eventIdx = i;
     card.dataset.chartIdx = e.index;
-    card.innerHTML = `<div class="event-date">${{e.date}}</div><div class="event-label">${{typeIcon[e.type]||'📌'}} ${{e.label}}</div><p class="event-desc">${{e.description||''}}</p>${{e.quote ? `<blockquote class="event-quote">「${{e.quote}}」</blockquote>` : ''}}`;
+    card.innerHTML = `<div class="event-date">${{e.date}}</div><div class="event-label">${{typeIcon[e.type]||'📌'}} ${{e.label}}</div><p class="event-desc">${{e.description||''}}</p>${{e.quote ? `<blockquote class="event-quote">"${{e.quote}}"</blockquote>` : ''}}`;
     card.addEventListener('click', () => jumpTo(e.index, i));
     eventList.appendChild(card);
   }});
@@ -364,7 +364,7 @@ def render_time_series_script(replay_js):
       bar.className = 'intensity-bar';
       bar.dataset.idx = i;
       const mag = Math.min(1, Math.abs(v) / 100);
-      bar.title = v >= 0 ? '你主导 +' + v : '对方主导 ' + v;
+      bar.title = v >= 0 ? 'You-led +' + v : 'They-led ' + v;
       bar.style.background = v >= 0 ? 'rgba(236,72,153,'+(0.15+mag*0.75)+')' : 'rgba(59,130,246,'+(0.15+mag*0.75)+')';
       ribbon.appendChild(bar);
     }});
@@ -499,17 +499,17 @@ def render_sternberg(sternberg):
     return f"""
     <div class="sternberg-wrap">
       <div class="sternberg-row">
-        <span class="sternberg-label">激情 Passion</span>
+        <span class="sternberg-label">Passion</span>
         <div class="sternberg-track"><div class="sternberg-fill s-passion" style="width:{passion}%"></div></div>
         <span class="sternberg-val">{passion}</span>
       </div>
       <div class="sternberg-row">
-        <span class="sternberg-label">亲密 Intimacy</span>
+        <span class="sternberg-label">Intimacy</span>
         <div class="sternberg-track"><div class="sternberg-fill s-intimacy" style="width:{intimacy}%"></div></div>
         <span class="sternberg-val">{intimacy}</span>
       </div>
       <div class="sternberg-row">
-        <span class="sternberg-label">承诺 Commitment</span>
+        <span class="sternberg-label">Commitment</span>
         <div class="sternberg-track"><div class="sternberg-fill s-commitment" style="width:{commitment}%"></div></div>
         <span class="sternberg-val">{commitment}</span>
       </div>
@@ -531,7 +531,7 @@ def render_gottman(gottman):
     if not horsemen_chips:
         horsemen_chips = f'<span style="color:var(--text-subtle);font-size:12px;">{L("未检测到四骑士信号","No Four Horsemen detected")}</span>'
 
-    risk_color = {"高危": "#ef4444", "中危": "#eab308", "低危": "#22c55e"}.get(risk, "#6b7280")
+    risk_color = {"高危": "#ef4444", "中危": "#eab308", "低危": "#22c55e", "High": "#ef4444", "Medium": "#eab308", "Low": "#22c55e"}.get(risk, "#6b7280")
 
     repair_html = ""
     if repair:
@@ -588,14 +588,14 @@ def render_personality(personality, contact_name):
             deterioration = escape_html(loop.get("deterioration", ""))
             loop_html = f"""
         <div class="loop-steps">
-          {f'<div class="loop-step"><span class="loop-num">1</span><span class="loop-text">触发：{trigger}</span></div>' if trigger else ''}
-          {f'<div class="loop-step"><span class="loop-num">2</span><span class="loop-text">撤退：{retreat}</span></div>' if retreat else ''}
-          {f'<div class="loop-step"><span class="loop-num">3</span><span class="loop-text">升级：{escalation}</span></div>' if escalation else ''}
-          {f'<div class="loop-step"><span class="loop-num">4</span><span class="loop-text">恶化：{deterioration}</span></div>' if deterioration else ''}
+          {f'<div class="loop-step"><span class="loop-num">1</span><span class="loop-text">Trigger: {trigger}</span></div>' if trigger else ''}
+          {f'<div class="loop-step"><span class="loop-num">2</span><span class="loop-text">Retreat: {retreat}</span></div>' if retreat else ''}
+          {f'<div class="loop-step"><span class="loop-num">3</span><span class="loop-text">Escalation: {escalation}</span></div>' if escalation else ''}
+          {f'<div class="loop-step"><span class="loop-num">4</span><span class="loop-text">Deterioration: {deterioration}</span></div>' if deterioration else ''}
         </div>"""
         pursue_html = f"""
       <div class="pursue-alert">
-        ⚠️ <strong>追逃循环已形成</strong>：你越追，TA越逃；TA越逃，你越焦虑——负向循环持续强化。
+        ⚠️ <strong>Pursue–withdraw loop locked in</strong>: the harder you chase, the more they pull back — and your anxiety feeds the cycle.
         {loop_html}
       </div>"""
 
@@ -606,11 +606,11 @@ def render_personality(personality, contact_name):
         ea_level = ea.get("level", "")
         ea_evidence = escape_html(ea.get("evidence", ""))
         ea_risk = escape_html(ea.get("risk_note", ""))
-        ea_color = {"高": "#22c55e", "中": "#eab308", "低": "#ef4444"}.get(ea_level, "#6b7280")
+        ea_color = {"高": "#22c55e", "中": "#eab308", "低": "#ef4444", "High": "#22c55e", "Medium": "#eab308", "Low": "#ef4444"}.get(ea_level, "#6b7280")
         ea_html = f"""
       <div class="ea-card">
         <div class="ea-header">
-          <span class="ea-label">情感可得性评估</span>
+          <span class="ea-label">Emotional availability</span>
           <span class="ea-badge" style="color:{ea_color};border-color:{ea_color}33;background:{ea_color}11;">{ea_level}</span>
         </div>
         {f'<p class="ea-evidence">{ea_evidence}</p>' if ea_evidence else ''}
@@ -619,9 +619,9 @@ def render_personality(personality, contact_name):
 
     lang_mismatch_html = ""
     if lang_mismatch:
-        lang_mismatch_html = """
+        lang_mismatch_html = f"""
       <div class="lang-mismatch-alert">
-        💬 <strong>{L("爱的语言不匹配","Love language mismatch")}</strong>：{L("你们表达爱的方式不同，导致给予了但对方感受不到。","You show care in different currencies — effort given, warmth not received.")}
+        💬 <strong>{L("爱的语言不匹配", "Love language mismatch")}</strong>: {L("你们表达爱的方式不同，导致给予了但对方感受不到。", "You show care in different currencies — effort given, warmth not received.")}
       </div>"""
 
     return f"""
@@ -668,7 +668,7 @@ def render_strategist(strategist):
             if reason:
                 html += f'<div class="strategy-reason">{reason}</div>'
             if quote:
-                html += f'<div class="strategy-quote">「{quote}」</div>'
+                html += f'<div class="strategy-quote">"{quote}"</div>'
             return html + '</li>'
         return f'<li class="strategy-stop-item">❌ {escape_html(str(s))}</li>'
 
@@ -684,7 +684,7 @@ def render_strategist(strategist):
             if reason:
                 html += f'<div class="strategy-reason">{reason}</div>'
             if script:
-                html += f'<div class="strategy-script">{L("Script","Script")}: 「{script}」</div>'
+                html += f'<div class="strategy-script">{L("Script", "Script")}: "{script}"</div>'
             return html + '</li>'
         return f'<li class="strategy-start-item">✅ {escape_html(str(s))}</li>'
 
@@ -742,7 +742,7 @@ def render_key_findings(key_findings):
           <div class="finding-index">{i+1:02d}</div>
           <div class="finding-body">
             <div class="finding-title">{title}</div>
-            {f'<blockquote class="finding-quote">「{quote}」</blockquote>' if quote else ''}
+            {f'<blockquote class="finding-quote">"{quote}"</blockquote>' if quote else ''}
             <p class="finding-analysis">{analysis}</p>
           </div>
         </div>""")
@@ -760,7 +760,7 @@ def render_relationship_stage(rel_stage):
     stage_risk  = escape_html(rel_stage.get("stage_risk", ""))
     adv_path    = escape_html(fmt_val(rel_stage.get("advancement_path"), key="reason"))
 
-    stages = ["初识试探期", "暧昧升温期", "拉锯确认期", "实名化前夜", "正式确认期", "关系维护期", "降温衰退期"]
+    stages = ["First contact", "Warming up", "Push-pull", "Pre-label", "Official", "Maintenance", "Cooling off"]
     current_idx = stages.index(stage) if stage in stages else -1
 
     nodes_html = ""
@@ -774,12 +774,12 @@ def render_relationship_stage(rel_stage):
     if is_situ:
         situ_badge = f"""
       <div class="situ-badge">
-        <span>⚠ 实名化前夜</span> · 除了一个名分，其余情侣待遇你们都有了
+        <span>⚠ Pre-label zone</span> · Everything but the title
       </div>
-      {f'<p class="stage-evidence">证据：{situ_ev}</p>' if situ_ev else ''}"""
+      {f'<p class="stage-evidence">Evidence: {situ_ev}</p>' if situ_ev else ''}"""
 
-    risk_html = f'<div class="stage-risk-row"><span class="stage-risk-label">当前风险</span> <span class="stage-risk-text">{stage_risk}</span></div>' if stage_risk else ""
-    adv_html  = f'<div class="stage-adv-row"><span class="stage-adv-label">推进方向</span> <span class="stage-adv-text">{adv_path}</span></div>' if adv_path else ""
+    risk_html = f'<div class="stage-risk-row"><span class="stage-risk-label">Current risk</span> <span class="stage-risk-text">{stage_risk}</span></div>' if stage_risk else ""
+    adv_html  = f'<div class="stage-adv-row"><span class="stage-adv-label">Path forward</span> <span class="stage-adv-text">{adv_path}</span></div>' if adv_path else ""
 
     return f"""
     <div class="stage-wrap">
@@ -803,8 +803,8 @@ def render_emotional_asymmetry(asym):
     turning     = asym.get("key_turning_point", {})
 
     score_pct = int(score / 10 * 100)
-    anchor_label = "你" if anchor == "me" else "对方"
-    float_label  = "对方" if anchor == "me" else "你"
+    anchor_label = "You" if anchor == "me" else "Them"
+    float_label  = "Them" if anchor == "me" else "You"
 
     score_color = "#a855f7" if score >= 7 else ("#eab308" if score >= 4 else "#ef4444")
 
@@ -814,28 +814,28 @@ def render_emotional_asymmetry(asym):
         t_event = escape_html(turning.get("event", ""))
         turning_html = f"""
       <div class="asym-turning">
-        <span class="asym-turning-label">⚡ 关键转折点</span>
+        <span class="asym-turning-label">⚡ Key turning point</span>
         <span class="asym-turning-date">{t_date}</span>
         <p class="asym-turning-event">{t_event}</p>
       </div>"""
 
-    power_html = f'<div class="asym-power"><span class="asym-power-label">权力动态</span> {power_dyn}</div>' if power_dyn else ""
+    power_html = f'<div class="asym-power"><span class="asym-power-label">Power dynamic</span> {power_dyn}</div>' if power_dyn else ""
 
     return f"""
     <div class="asym-wrap">
       <div class="asym-score-row">
         <div class="asym-score-info">
           <div class="asym-score-val" style="color:{score_color}">{score}<span style="font-size:.5em;font-weight:500;color:var(--text-muted)">/10</span></div>
-          <div class="asym-score-label">情感对称性</div>
+          <div class="asym-score-label">Emotional symmetry</div>
         </div>
         <div class="asym-roles">
-          <span class="asym-role anchor-role">⚓ {anchor_label} = 锚</span>
-          <span class="asym-role float-role">🪁 {float_label} = 浮标</span>
+          <span class="asym-role anchor-role">⚓ {anchor_label} = anchor</span>
+          <span class="asym-role float-role">🪁 {float_label} = float</span>
         </div>
       </div>
       <div class="asym-bar-track"><div class="asym-bar-fill" style="width:{score_pct}%;background:{score_color};"></div></div>
       {f'<p class="asym-anchor-desc">{anchor_desc}</p>' if anchor_desc else ''}
-      {f'<div class="asym-conflict"><span class="asym-conflict-label">冲突模式</span> {conflict}</div>' if conflict else ''}
+      {f'<div class="asym-conflict"><span class="asym-conflict-label">Conflict pattern</span> {conflict}</div>' if conflict else ''}
       {power_html}
       {turning_html}
     </div>"""
@@ -866,26 +866,26 @@ def render_personality_portrait(portrait, contact_name):
             defenses_html += f"""
           <div class="defense-item">
             <div class="defense-type">{dtype}</div>
-            <div class="defense-detail">触发：{trigger}</div>
-            {f'<div class="defense-quote">「{evidence}」</div>' if evidence else ''}
-            {f'<div class="defense-meaning">真实含义：{meaning}</div>' if meaning else ''}
+            <div class="defense-detail">Trigger: {trigger}</div>
+            {f'<div class="defense-quote">"{evidence}"</div>' if evidence else ''}
+            {f'<div class="defense-meaning">What it really means: {meaning}</div>' if meaning else ''}
           </div>"""
 
         b5_html = ""
         if b5:
             b5_map = {
-                "conscientiousness": "尽责性",
-                "neuroticism": "神经质",
-                "agreeableness": "亲和力",
-                "openness": "开放性",
-                "extraversion": "外向性"
+                "conscientiousness": "Conscientiousness",
+                "neuroticism": "Neuroticism",
+                "agreeableness": "Agreeableness",
+                "openness": "Openness",
+                "extraversion": "Extraversion"
             }
             b5_rows = ""
             for key, label_cn in b5_map.items():
                 val = escape_html(b5.get(key, ""))
                 if val:
                     level = val.split(" ")[0] if " " in val or "—" in val else val[:1]
-                    level_color = {"高": "#a855f7", "中": "#6b7280", "低": "#3b82f6"}.get(level, "#6b7280")
+                    level_color = {"高": "#a855f7", "中": "#6b7280", "低": "#3b82f6", "High": "#a855f7", "Medium": "#6b7280", "Low": "#3b82f6"}.get(level, "#6b7280")
                     b5_rows += f'<div class="b5-row"><span class="b5-label">{label_cn}</span><span class="b5-val" style="color:{level_color}">{val}</span></div>'
             b5_html = f'<div class="b5-section">{b5_rows}</div>'
 
@@ -893,10 +893,10 @@ def render_personality_portrait(portrait, contact_name):
         <div class="portrait-person">
           <div class="portrait-person-title">{label}</div>
           <div class="portrait-traits">{traits_html}</div>
-          {f'<div class="portrait-needs"><span class="needs-label">底层需求</span> {core_needs}</div>' if core_needs else ''}
-          {f'<div class="portrait-defenses-title">防御机制</div>{defenses_html}' if defenses_html else ''}
+          {f'<div class="portrait-needs"><span class="needs-label">Core needs</span> {core_needs}</div>' if core_needs else ''}
+          {f'<div class="portrait-defenses-title">Defense mechanisms</div>{defenses_html}' if defenses_html else ''}
           {b5_html}
-          {f'<div class="portrait-trust"><span class="trust-label">信任架构</span> {trust}</div>' if trust else ''}
+          {f'<div class="portrait-trust"><span class="trust-label">Trust architecture</span> {trust}</div>' if trust else ''}
         </div>"""
 
     # 需求-行为解码
@@ -912,14 +912,14 @@ def render_personality_portrait(portrait, contact_name):
             decode   = escape_html(m.get("decode", ""))
             items += f"""
         <div class="nbm-item">
-          <div class="nbm-behavior">「{behavior}」</div>
+          <div class="nbm-behavior">"{behavior}"</div>
           <div class="nbm-arrow">↓</div>
           <div class="nbm-need">{need}</div>
           {f'<div class="nbm-decode">{decode}</div>' if decode else ''}
         </div>"""
-        needs_map_html = f'<div class="nbm-section"><div class="nbm-title">行为解码：对方真正想要的是什么</div><div class="nbm-list">{items}</div></div>'
+        needs_map_html = f'<div class="nbm-section"><div class="nbm-title">Behavior decode: what they actually needed</div><div class="nbm-list">{items}</div></div>'
 
-    user_html    = render_person(user_data, "你")
+    user_html    = render_person(user_data, "You")
     partner_html = render_person(partner_data, escape_html(contact_name))
 
     return f"""
@@ -940,12 +940,12 @@ def render_language_patterns(lang_patterns, linguistic_stats, contact_name):
     conditional  = escape_html(lang_patterns.get("conditional_density", ""))
     key_finding  = escape_html(lang_patterns.get("key_linguistic_finding", ""))
 
-    density_color = {"高": "#ef4444", "中": "#eab308", "低": "#22c55e"}
+    density_color = {"高": "#ef4444", "中": "#eab308", "低": "#22c55e", "High": "#ef4444", "Medium": "#eab308", "Low": "#22c55e"}
 
     hedging_color     = density_color.get(hedging.split(" ")[0] if hedging else "", "#6b7280")
     conditional_color = density_color.get(conditional.split(" ")[0] if conditional else "", "#6b7280")
 
-    future_color = {"真实期待": "#22c55e", "虚假承诺": "#ef4444", "中性": "#6b7280"}.get(future_ori, "#6b7280")
+    future_color = {"真实期待": "#22c55e", "虚假承诺": "#ef4444", "中性": "#6b7280", "Real hope": "#22c55e", "Empty promise": "#ef4444", "Neutral": "#6b7280"}.get(future_ori, "#6b7280")
 
     # 从统计数据补充数值
     we_me    = linguistic_stats.get("pronoun_we_count", {}).get("me", 0)
@@ -957,32 +957,32 @@ def render_language_patterns(lang_patterns, linguistic_stats, contact_name):
     <div class="lang-wrap">
       <div class="lang-cards">
         <div class="lang-card">
-          <div class="lang-card-label">模糊词密度</div>
+          <div class="lang-card-label">Hedging density</div>
           <div class="lang-card-val" style="color:{hedging_color}">{hedging or "—"}</div>
-          <div class="lang-card-sub">也许/可能/感觉/好像</div>
+          <div class="lang-card-sub">maybe / might / feel / seems</div>
         </div>
         <div class="lang-card">
-          <div class="lang-card-label">条件句密度</div>
+          <div class="lang-card-label">Conditional density</div>
           <div class="lang-card-val" style="color:{conditional_color}">{conditional or "—"}</div>
-          <div class="lang-card-sub">如果/要是/假如</div>
+          <div class="lang-card-sub">if / when / suppose</div>
         </div>
         <div class="lang-card">
-          <div class="lang-card-label">未来指向</div>
+          <div class="lang-card-label">Future orientation</div>
           <div class="lang-card-val" style="color:{future_color};font-size:14px">{future_ori or "—"}</div>
-          <div class="lang-card-sub">以后/将来/等你</div>
+          <div class="lang-card-sub">later / someday / waiting for you</div>
         </div>
         <div class="lang-card">
-          <div class="lang-card-label">情绪正负比</div>
+          <div class="lang-card-label">Emotional valence</div>
           <div class="lang-card-val" style="font-size:13px">{valence or "—"}</div>
-          <div class="lang-card-sub">正向 vs 负向情绪词</div>
+          <div class="lang-card-sub">positive vs negative emotion words</div>
         </div>
       </div>
       <div class="lang-stats-row">
-        <span class="lang-stat-item">「我们」：你 {we_me} 次 / 对方 {we_them} 次</span>
+        <span class="lang-stat-item">"We/us": You {we_me} / Them {we_them}</span>
         <span class="lang-stat-sep">·</span>
-        <span class="lang-stat-item">撤回消息：你 {rev_me} 次 / 对方 {rev_them} 次</span>
+        <span class="lang-stat-item">Unsent: You {rev_me} / Them {rev_them}</span>
       </div>
-      {f'<div class="lang-finding"><span class="lang-finding-label">语言洞察</span><p>{key_finding}</p></div>' if key_finding else ''}
+      {f'<div class="lang-finding"><span class="lang-finding-label">Linguistic insight</span><p>{key_finding}</p></div>' if key_finding else ''}
     </div>"""
 
 
@@ -2214,7 +2214,7 @@ def render_html(stats, analysis, contact_name):
 
 <main class="container">
 
-  <!-- 三大指数 -->
+  <!-- Scorecard -->
   <section class="section">
     <p class="section-label">Scorecard</p>
     <div class="score-grid">
@@ -2241,7 +2241,7 @@ def render_html(stats, analysis, contact_name):
     </div>
   </section>
 
-  <!-- 恋爱成分表 -->
+  <!-- Mix -->
   <section class="section">
     <p class="section-label">Relationship mix</p>
     <div class="ingredient-list">
@@ -2263,7 +2263,7 @@ def render_html(stats, analysis, contact_name):
     </div>
   </section>
 
-  <!-- 关键数据 -->
+  <!-- Key stats -->
   <section class="section">
     <p class="section-label">Key stats</p>
     <div class="stat-grid">
@@ -2310,7 +2310,7 @@ def render_html(stats, analysis, contact_name):
     </div>
   </section>
 
-  <!-- 对比分析 -->
+  <!-- Compare -->
   <section class="section">
     <p class="section-label">Side by side</p>
     <div class="compare-list">
@@ -2347,7 +2347,7 @@ def render_html(stats, analysis, contact_name):
     </div>
   </section>
 
-  <!-- 趋势图表 -->
+  <!-- Charts -->
   <section class="section">
     <p class="section-label">Charts</p>
     <div class="chart-card" style="margin-bottom:12px">
@@ -2370,19 +2370,19 @@ def render_html(stats, analysis, contact_name):
 
   {chapters_html}
 
-  <!-- 语言模式分析 -->
+  <!-- Language patterns -->
   {f'''<section class="section">
     <p class="section-label">Language patterns</p>
     {lang_patterns_html}
   </section>''' if lang_patterns_html else ''}
 
-  <!-- 关系阶段 -->
+  <!-- Relationship stage -->
   {f'''<section class="section">
     <p class="section-label">Relationship stage</p>
     {relationship_stage_html}
   </section>''' if relationship_stage_html else ''}
 
-  <!-- 关系分析：Sternberg + Gottman + 情感不对称 -->
+  <!-- Clinical read -->
   <section class="section">
     <p class="section-label">Clinical read</p>
     {render_theory_card("How to use these", "These frameworks are not labels — they <b>translate chat logs into language you can act on</b>. Read the scores, then decide whether to let go or move forward differently.")}
@@ -2404,26 +2404,26 @@ def render_html(stats, analysis, contact_name):
     </div>''' if emotional_asym_html else ''}
   </section>
 
-  <!-- 人格分析 -->
+  <!-- Personality -->
   <section class="section">
     <p class="section-label">Personality & attachment</p>
     {render_theory_card("What is attachment?", ATTACHMENT_THEORY)}
     {personality_html}
   </section>
 
-  <!-- 人格深度画像 -->
+  <!-- Portrait -->
   {f'''<section class="section">
     <p class="section-label">Personality portrait 🧬</p>
     {portrait_html}
   </section>''' if portrait_html else ''}
 
-  <!-- 军师建议 -->
+  <!-- Prescription -->
   <section class="section">
     <p class="section-label">🎯 Prescription</p>
     {strategist_html}
   </section>
 
-  <!-- 鉴定发现 -->
+  <!-- Findings -->
   <section class="section">
     <p class="section-label">Key findings</p>
     <div class="findings-list">
@@ -2431,7 +2431,7 @@ def render_html(stats, analysis, contact_name):
     </div>
   </section>
 
-  <!-- 最终鉴定 -->
+  <!-- Verdict -->
   <section class="section">
     <p class="section-label">Final verdict</p>
     <div class="verdict-card">
@@ -2572,7 +2572,7 @@ def main():
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)
 
-    print(f"[+] 报告已生成: {out_path}", file=sys.stderr)
+    print(f"[+] Report written: {out_path}", file=sys.stderr)
     print(json.dumps({"status": "ok", "path": out_path}))
 
 
