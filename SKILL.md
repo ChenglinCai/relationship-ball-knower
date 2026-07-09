@@ -1,20 +1,17 @@
 ---
 name: relationship-ball-knower
 description: >-
-  Analyze an iMessage conversation to read romantic interest, attachment
-  dynamics, effort asymmetry, and red flags, then produce a styled HTML
-  report. Use when the user wants to make sense of their texts or a dating
-  situation on iMessage — "does she/he like me," "are we in a situationship,"
-  "why do they leave me on read," "should I keep texting them." Framed for
-  American dating norms (talking stage, situationships, the DTR conversation,
-  double texting, dry replies, tapbacks, left-on-read).
+  Analyze an iMessage conversation as a relationship time series: pursuit,
+  investment, linguistic synchrony, emotional warmth, turning points, attachment
+  dynamics, responsiveness, and a narrative replay. Use for current
+  relationships, ex relationships, or someone the user is pursuing.
 ---
 
 # Relationship Ball Knower — iMessage Relationship Analysis
 
 Reads a local iMessage thread with [Photon's iMessage kit](https://photon.codes/docs/advanced-kits/imessage/introduction),
-turns it into hard statistics, layers an evidence-anchored psychological
-read on top, and renders a shareable HTML report.
+turns it into hard statistics, layers an evidence-anchored relationship-science
+read on top, and renders a shareable time-series HTML report.
 
 **Everything runs locally.** No message ever leaves the machine. The only
 network calls are the LLM doing the Step 7 analysis (on text *you* choose to
@@ -27,7 +24,9 @@ pass it) and the report's CDN fonts/chart library.
 - **Full Disk Access** for the terminal/app running these scripts:
   System Settings → Privacy & Security → Full Disk Access → add your terminal,
   then fully quit and reopen it. Without this, reading `chat.db` fails.
-- Install deps once: `npm install` (in this folder).
+- Install deps once: `npm install` (in this folder). `@photon-ai/imessage-kit`
+  is included automatically; users do not install it separately.
+- Run `npm run check` to verify Node, Python, Photon, and Full Disk Access.
 
 ## Pipeline overview
 
@@ -52,17 +51,27 @@ Work through these in order. Show the user the results at each human-decision
 point (which contact, which time range) instead of guessing.
 
 ### Step 1 — Confirm setup
-Confirm macOS, that `npm install` has been run, and that Full Disk Access is
-granted. If a later step throws a database/permission error, this is almost
-always the cause.
+Run:
+
+```bash
+npm install
+npm run check
+```
+
+If the check reports a Messages database permission error, the fix is Full Disk
+Access for the terminal app.
 
 ### Step 2 — List conversations
 ```bash
 node scripts/list_chats.mjs --top 30
 ```
 Prints DMs sorted by message count. Optionally `--search "name or number"`.
-Show the user the list and ask which conversation to analyze. Note the
-`chat_id` (or `identifier`) of their pick.
+Show the user the list and ask:
+
+1. Which conversation should we analyze?
+2. Is this **ongoing**, **ended**, or are you **pursuing** them?
+
+Note both the `chat_id` and the selected `relationship_status`.
 
 ### Step 3 — Extract the messages
 ```bash
@@ -73,49 +82,54 @@ Writes the unified `data/messages.json`. Note whether
 
 ### Step 4 — Compute statistics
 ```bash
-python3 scripts/stats_analyzer.py --input data/messages.json --output data/stats.json
+python3 scripts/stats_analyzer.py --input data/messages.json --output data/stats.json \
+  --relationship-status ongoing
 ```
-Produces `data/stats.json`: message share, initiation, reply speed, double
-texting, dry replies, goodnight/goodmorning, tapbacks, read receipts,
-late-night texting, linguistics, and derived Effort / Loved / Dryness scores.
+Replace `ongoing` with `ended` or `pursuing` based on the user's answer.
+
+Produces `data/stats.json`: advanced dyadic metrics, LSM, we-talk,
+responsiveness, pursuit/investment/sync scores, and weekly `time_series` replay
+data with automatic annotations.
 
 ### Step 5 — Sample the chat log for reading
 ```bash
 # First preview the time-range options:
-python3 scripts/build_chat_history.py --input data/messages.json --preview
+python3 scripts/build_chat_history.py --input data/messages.json --preview \
+  --relationship-status ongoing
 # Then generate the sample for the chosen range:
 python3 scripts/build_chat_history.py --input data/messages.json \
-  --output data/chat_history.txt --since YYYY-MM-DD
+  --output data/chat_history.txt --since YYYY-MM-DD \
+  --relationship-status ongoing
 ```
-Show the user the preview menu and let them choose. For analyzing an **ex** or
-an ended thing, add `--until YYYY-MM-DD` to cut at the breakup — the "last 30
-days" window then becomes the final month of the relationship.
+Show the user the preview menu and let them choose. For an **ended**
+relationship, add `--until YYYY-MM-DD` to cut at the breakup/ending date and
+use `--relationship-status ended`. In that mode, do **not** say "last 30 days";
+call the slice the **final month**.
 
 ### Step 6 — Load the methodology
 Read these reference docs before analyzing:
-- `references/analysis-framework.md` — Modules F (personality), A (relationship
-  diagnosis), B (attachment). The core theory.
-- `references/risk-signals.md` — the red-flag catalog with dual (quantitative +
-  textual) trigger thresholds.
-- `references/strategist-guide.md` — how to write the actionable game plan.
-- `references/report-schema.md` — the exact `analysis.json` shape, plus the
-  **score-derivation rules** (you must derive numbers from `stats.json`, never
-  from vibes) and the null-field rules (output `null` when evidence is thin —
-  do not force an inference).
+- `references/analysis-framework.md` — academic lenses and time-series replay
+  instructions.
+- `references/strategist-guide.md` — clinical + entertaining prescription
+  style.
+- `references/report-schema.md` — exact `analysis.json` shape.
 
 ### Step 7 — Deep analysis → `data/analysis.json`
-Read `data/stats.json` and `data/chat_history.txt`, apply the framework in
-order (Module F first — everything builds on the personality read), and write
-`data/analysis.json` exactly matching `references/report-schema.md`.
+Read `data/stats.json` and `data/chat_history.txt`, apply the framework, and
+write `data/analysis.json` exactly matching `references/report-schema.md`.
 
 Non-negotiables:
 - **Anchor every psychological claim to a quoted message.** No evidence, no
   diagnosis.
 - **Derive all scores from the stats first**, then correct with textual
   evidence, and state the derivation.
-- **Respect the null rules.** Thin evidence → the `{value: null, evidence_level,
+- **Tell the timeline story.** Use `time_series.points` and
+  `time_series.annotations`, then add semantic annotations from the sampled
+  text.
+- **Respect the null rules.** Thin evidence → the `{value: null, confidence,
   reason, observable_signals}` structure, not a forced guess.
-- Match the American-dating framing (talking stage, situationship, DTR, etc.).
+- Do not create a standalone risk-signal section. Fold concerning dynamics into
+  the clinical formulation or prescription.
 
 ### Step 8 — Generate the report
 ```bash

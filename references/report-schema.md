@@ -1,296 +1,177 @@
-# analysis.json Schema
+# `analysis.json` Schema — Relationship Ball Knower
 
-Full structure of the AI analysis result. Save to `data/analysis.json` after
-Step 7 completes.
+Write `data/analysis.json` in this structure after reading:
 
----
+- `data/stats.json`
+- `data/chat_history.txt`
+- `references/analysis-framework.md`
+- `references/strategist-guide.md`
 
-## Score Derivation Rules
+The new report is time-series first: it needs a **relationship replay** and
+annotated turning points, not just a static diagnosis.
 
-Before writing any of the three score families below, **you must first read
-the corresponding fields from `data/stats.json`**, derive from the numbers,
-then correct with textual evidence. Never write a number from vibes.
+## Scoring discipline
 
-### Symmetry score (`symmetry_score`, 0–10)
+Numbers must derive from `stats.json`. Never invent scores from vibes.
 
-Read from `stats.json` and compute the weighted score:
+- Use `scores.pursuit_index`, `scores.investment_index`, `scores.sync_index` as
+  the report's three hero numbers.
+- Use `time_series.points` for temporal claims.
+- Use `time_series.annotations` as candidates, then add semantic annotations
+  from quotes.
+- For ended relationships, use `final_month`; do not call it "recent 30 days."
 
-```
-symmetry_score = round(
-  (1 - me_initiation_ratio) * 3.0      +  // initiation share: more me = lower (weight 0.3)
-  reply_balance_score * 2.0             +  // reply-speed gap: bigger gap = lower (weight 0.2)
-  repair_balance_score * 3.0            +  // repair initiations: lopsided = lower (weight 0.3)
-  message_ratio_balance * 2.0              // message volume: far from 50/50 = lower (weight 0.2)
-, 1)
+## Nullable rule
 
-// reply_balance_score = max(0, 1 - abs(me_avg_reply_sec - them_avg_reply_sec) / 86400)
-// repair_balance_score = them_repair_count / (me_repair_count + them_repair_count + 1)
-// message_ratio_balance = 1 - abs(me_ratio - 0.5) * 2
-```
-
-**The output must state the derivation**: "Symmetry 4/10, based on: you
-initiate 72% of conversations, average reply-time gap 4.2 hours, repair
-initiations 7:1, message volume 65:35."
-
-### Sternberg triangle (`passion` / `intimacy` / `commitment`, each 0–100)
-
-Each dimension is a **count of textual signals**, not a feeling.
-
-| Dimension | Countable signals | Full marks |
-|---|---|---|
-| Passion | wanting to meet up, "miss you / can't stop thinking about you", pet-name density, physical/desire language | 10+ signals → 90+ |
-| Intimacy | vulnerability shares (that got held), deep emotional confiding, callbacks to shared memories, mutual support events | 10+ signals → 90+ |
-| Commitment | future plans with concrete time/place, showing up after crises, "we" followed by actual actions | 6+ signals → 90+ |
-
-**List the actual counted quotes** — a bare number is not acceptable.
-
-### Gottman ratio (`positive_negative_ratio`)
-
-**Read `positive_emotion_count` and `negative_emotion_count` from `stats.json`
-first** for the base ratio. Then correct edge cases the lexicon can't see:
-
-- "fine": during a freeze-out → negative; casual "sounds fine" → skip
-- "whatever": after a rejected emotional bid → negative; as filler → skip
-- "k" / "ok 👍": as a wall after conflict → negative (stonewalling); as logistics → skip
-- Sarcasm: positive words in a contemptuous context → negative (contempt)
-
-**Output format**: "Gottman ratio 2.3:1 (lexicon base 2.8, text correction
-−0.5 — reason: 3 sarcastic 'sure's counted as contempt)"
-
----
-
-## Nullable Field Rules
-
-The following fields may output `null` — and must, when evidence is thin.
-**Never force an inference for completeness.**
-
-Use this structure instead of bare `null`, preserving the observable signals:
+If evidence is thin, write a structured uncertainty object:
 
 ```json
 {
   "value": null,
-  "evidence_level": "insufficient",
-  "reason": "specific reason the evidence falls short",
-  "observable_signals": ["what CAN be observed 1", "signal 2"]
+  "confidence": "low",
+  "reason": "why it cannot be called",
+  "observable_signals": ["what can be seen"]
 }
 ```
 
-| Field | Output null when |
-|---|---|
-| `partner_attachment` | Fewer than 80 text messages from them, or patterns too mixed to classify |
-| `core_fear` | No clear trigger-context → defense-response pair identified |
-| `trauma_bonding` | No co-occurrence of pain episodes and increased clinging |
-| `future_faking` | No future-promise language in the chat |
-| `fatal_mistake` | No clear self-worth-eroding behavior found |
-| `advancement_path` | Relationship type is "Dead on arrival" or "Just friends" |
-| `pursue_distance_loop` | No representative pursue-withdraw scene found |
-
----
-
-## Full JSON Schema
+## Full schema
 
 ```json
 {
-  "relationship_type": "One-sided devotion",
-  "relationship_label": "Heavily one-sided investment — time to seriously assess what this is giving you",
-  "relationship_trend": "Cooling off",
+  "relationship_status": "ongoing | ended | pursuing",
+  "title": "A short title for the relationship arc",
+  "one_sentence_verdict": "The whole relationship in one sentence.",
+  "overall_verdict": "2-4 paragraphs: reflective, tender, exact.",
 
-  "relationship_stage": {
-    "stage": "DTR threshold",
-    "stage_description": "The emotional depth is already at couple level; the only thing missing is the conversation that names it.",
-    "is_situationship": true,
-    "situationship_evidence": "Pet names both ways, physical intimacy confirmed, but the relationship has never been defined",
-    "stage_risk": "Prolonged ambiguity feeds the anxious partner's pursue-withdraw spiral",
-    "advancement_path": "One clear, low-pressure DTR conversation — a statement of what you want, not an interrogation"
-  },
-
-  "emotional_asymmetry": {
-    "symmetry_score": 4,
-    "symmetry_derivation": "You initiate 72% of conversations; average reply-time gap 4.2 hours; repair initiations 7:1; message volume 65:35",
-    "anchor_person": "me",
-    "anchor_description": "The user is clearly the heavier investor; the other person is watching and weighing",
-    "conflict_pattern": "In conflict, the user chases; the other person goes silent or withdraws",
-    "power_dynamics": "Topic initiations: you XX vs them XX; topic kills: you XX vs them XX",
-    "key_turning_point": {
-      "date": "YYYY-MM-DD",
-      "event": "After the argument about X, their reply speed fell off a cliff — minutes became days"
+  "score_interpretation": {
+    "pursuit": {
+      "score": 72,
+      "read": "You were carrying most of the ball.",
+      "derivation": "From stats.scores.pursuit_index, message share, initiation, latency asymmetry, double-texting."
+    },
+    "investment": {
+      "score": 44,
+      "read": "They gave warmth intermittently, not structure.",
+      "derivation": "From stats.scores.investment_index, initiation, question rate, tapbacks, reply speed."
+    },
+    "sync": {
+      "score": 67,
+      "read": "There was real rhythm when both people were present.",
+      "derivation": "From LSM, turn-taking, latency symmetry, length symmetry."
     }
   },
 
-  "personality_portrait": {
-    "user": {
-      "core_traits": ["all-in enthusiasm", "emotionally sensitive", "boundary-blind"],
-      "defense_mechanisms": [
-        {
-          "type": "Message flooding",
-          "trigger": "When they feel the other person going distant",
-          "evidence": "\"you good?\" \"hello?\" \"did I do something?\" — triple text in 40 minutes",
-          "real_meaning": "Burying the fear under volume — which is exactly what makes an avoidant partner retreat further"
-        }
-      ],
-      "core_fear": {
-        "value": "Fear of Abandonment",
-        "evidence_level": "high",
-        "evidence": "Constant \"you still there?\" check-ins; chases every slow reply; pattern is consistent"
-      },
-      "core_needs": "Being chosen, and certainty",
-      "needs_behavior_map": [
-        {
-          "behavior": "Keeps texting into silence",
-          "need": "Needs proof the other person — and the relationship — is still there",
-          "decode": "Anxious attachment hyperactivation strategy"
-        }
-      ],
-      "trust_architecture": "Trust, once built, is solid — but requires continuous consistency from the other side to maintain",
-      "big_five_sketch": {
-        "conscientiousness": "medium",
-        "neuroticism": "high — visible mood swings, hypersensitive to the other person's micro-shifts",
-        "agreeableness": "high — accommodates, struggles to voice displeasure",
-        "openness": "medium",
-        "extraversion": "high — initiates constantly, fills silence with words and feelings"
+  "relationship_timeline": {
+    "headline": "The arc in plain English.",
+    "turning_point": {
+      "date": "YYYY-MM-DD",
+      "label": "Temperature break",
+      "numeric_evidence": "Warmth fell from X to Y; investment dropped; latency rose.",
+      "textual_evidence": "Quote(s) that explain the shift.",
+      "interpretation": "What this moment meant."
+    },
+    "chapters": [
+      {
+        "range": ["YYYY-MM-DD", "YYYY-MM-DD"],
+        "title": "Chapter title",
+        "narrative": "Touching relationship-story paragraph.",
+        "metrics": ["sync rose to 82", "they initiated 48%", "warmth +0.6"],
+        "quotes": [
+          {"date": "YYYY-MM-DD", "speaker": "me|them", "text": "quote", "why_it_matters": "why"}
+        ]
       }
+    ],
+    "event_annotations": [
+      {
+        "date": "YYYY-MM-DD",
+        "type": "peak_sync | peak_pursuit | warmth_drop | first_vulnerability | disappearance | repair | dtr_pressure | ending",
+        "label": "Short label for the chart",
+        "description": "What happened and why it matters",
+        "quote": "optional quote"
+      }
+    ]
+  },
+
+  "investment_model": {
+    "satisfaction": {"score": 0, "read": "", "evidence": ""},
+    "alternatives": {"score": 0, "read": "", "evidence": ""},
+    "investment": {"score": 0, "read": "", "evidence": ""},
+    "commitment": {"score": 0, "read": "", "evidence": ""},
+    "model_read": "Rusbult-model summary: why this relationship had/has staying power or not."
+  },
+
+  "attachment_dynamics": {
+    "user": {
+      "anxiety": 0,
+      "avoidance": 0,
+      "style": "secure-ish | anxious-preoccupied | dismissive-avoidant | fearful-avoidant | uncertain",
+      "evidence": ["quote/stat 1", "quote/stat 2"]
     },
     "partner": {
-      "core_traits": ["clear-eyed and rational", "self-protective", "fiercely independent"],
-      "defense_mechanisms": [
-        {
-          "type": "Protective withdrawal",
-          "trigger": "When the relationship threatens their independence or plans",
-          "evidence": "\"we're not right for each other\" / \"this was a mistake from the start\"",
-          "real_meaning": "Self-protection while hurting — note they usually re-initiate contact afterward"
-        }
-      ],
-      "core_fear": {
-        "value": null,
-        "evidence_level": "insufficient",
-        "reason": "Protective withdrawal is observed, but engulfment vs. inadequacy signals are mixed; cannot classify reliably",
-        "observable_signals": ["vanishes right when things heat up", "leads with career/independence"]
-      },
-      "core_needs": "Exclusivity and certainty",
-      "needs_behavior_map": [
-        {
-          "behavior": "Brings up career / \"can't afford distractions right now\"",
-          "need": "Preserving self-worth and independence",
-          "decode": "Testing whether this relationship is worth surrendering some control for"
-        }
-      ],
-      "trust_architecture": "Slow to trust, but invests deeply once trust lands",
-      "big_five_sketch": {
-        "conscientiousness": "high — ambitious, clear life plan",
-        "neuroticism": "medium-high — composed outside, intricate inside",
-        "agreeableness": "medium",
-        "openness": "medium",
-        "extraversion": "medium — boundaried, selectively open"
-      }
-    }
-  },
-
-  "language_patterns": {
-    "pronoun_we_ratio": "\"we/us\" appears ~XX times total",
-    "hedging_density": "high — they lean on \"maybe / I guess / idk\"",
-    "future_orientation": "vague-leaning — future talk exists, but almost none of it lands as concrete plans",
-    "emotional_valence_ratio": "user positive:negative ≈ 3:1; them ≈ 2:1",
-    "conditional_density": "high — they frequently gate with conditionals",
-    "key_linguistic_finding": "They said \"I could really fall for you\" and \"we're not right for each other\" within the same week"
-  },
-
-  "sternberg": {
-    "passion": 70,
-    "passion_signals": ["\"I miss you\" x8", "high pet-name density", "3 physical-closeness references"],
-    "intimacy": 40,
-    "intimacy_signals": ["2 vulnerability shares (family)", "held once", "3 shared-memory callbacks"],
-    "commitment": 20,
-    "commitment_signals": ["\"someday\" x5 with zero concrete plans", "showed up after crisis once"],
-    "love_type": "Romantic Love"
-  },
-
-  "gottman": {
-    "positive_negative_ratio": 2.3,
-    "ratio_derivation": "lexicon base 2.8, text correction −0.5 (3 sarcastic \"sure\"s counted as contempt)",
-    "horsemen_detected": ["Contempt", "Stonewalling"],
-    "risk_level": "high",
-    "repair_attempts": {
-      "who_initiates": "me",
-      "method": "sends a meme / changes the subject",
-      "partner_response": "stays cold, refuses the repair",
-      "success_rate": "about 2/5 — low repair resilience"
-    }
-  },
-
-  "personality": {
-    "user_attachment": "Anxious-Preoccupied",
-    "partner_attachment": {
-      "value": "Fearful-Avoidant",
-      "evidence_level": "medium",
-      "reason": "Both high-anxiety and high-avoidance signals present; 2 anomalous stretches unexplained",
-      "observable_signals": ["hot and cold", "approaches then distances", "unsends emotional messages"]
+      "anxiety": 0,
+      "avoidance": 0,
+      "style": "secure-ish | anxious-preoccupied | dismissive-avoidant | fearful-avoidant | uncertain",
+      "evidence": ["quote/stat 1", "quote/stat 2"]
     },
-    "pursue_distance_cycle": true,
-    "pursue_distance_loop": {
-      "trigger": "I said \"you've been really dry lately\" — tripping their engulfment fear",
-      "retreat": "They stopped replying and disappeared for two days",
-      "escalation": "I sent 5 messages asking what was wrong",
-      "deterioration": "After this loop, their average reply time went from 2 hours to a full day"
-    },
-    "emotional_availability": {
-      "level": "low",
-      "evidence": "When I open up, they reply \"damn that sucks\" or pivot to advice — never once sat with it",
-      "risk_note": "Their emotional channel is essentially closed; continued heavy investment buys disappointment"
-    },
-    "user_communication": "Emoter + accommodator",
-    "partner_communication": "Logistician + defensive-open",
-    "user_love_language": "Words of Affirmation",
-    "partner_love_language": "Quality Time",
-    "love_language_mismatch": true
+    "dyadic_loop": "How the two styles interact.",
+    "confidence": "low | medium | high"
   },
 
-  "danger_warnings": [
-    {
-      "type": "Intermittent Reinforcement",
-      "level": "moderate",
-      "trigger_met": {
-        "quantitative": "Last 30 days: user initiation 78%, their repairs 0, their message-density CV 0.82 (highly uneven)",
-        "textual": "User decoded crumbs 3 times (\"she replied today, that means something right?\"); 7 triple-text-into-silence events"
-      },
-      "evidence": "They surface warmly every 3–5 days and are otherwise unreachable"
-    }
-  ],
-
-  "strategist": {
-    "core_problem": "You're anxious, they're fearful-avoidant, and you're deep in a pursue-withdraw loop",
-    "stop_doing": [
+  "responsiveness_and_intimacy": {
+    "responsiveness_grade": "high | medium | low | mixed",
+    "vulnerability_bids": [
       {
-        "action": "Stop sending multiple unanswered messages in a row",
-        "reason": "Volume reads as pressure to an avoidant partner and triggers protective withdrawal",
-        "quote": "\"you good?\" \"hello?\" \"did I do something?\" — you sent three; they vanished for two days"
+        "date": "YYYY-MM-DD",
+        "bid": "quote",
+        "response": "quote/description",
+        "read": "held / deflected / missed / repaired"
       }
+    ],
+    "intimacy_process_read": "Reis & Shaver style read."
+  },
+
+  "synchrony_and_coregulation": {
+    "lsm_read": "Interpret LSM and sync over time.",
+    "emotion_dynamics_read": "Interpret warmth, volatility, AR(1), and intensity_delta.",
+    "who_carries_the_ball": "Use intensity_delta: who drove the tempo and when."
+  },
+
+  "social_penetration": {
+    "depth_level": "logistics | playful identity | feelings | vulnerability | life integration",
+    "depth_read": "How deep the relationship actually got.",
+    "evidence": ["quote/stat 1", "quote/stat 2"]
+  },
+
+  "clinical_read": {
+    "pattern_name": "Memorable clinical pattern label",
+    "formulation": "The mechanism in 1-2 paragraphs.",
+    "what_the_user_may_be_repeating": "Pattern carried into/from other relationships.",
+    "what_the_partner_may_have_been_protecting": "Hypothesis, not accusation."
+  },
+
+  "prescription": {
+    "for_status": "ongoing | ended | pursuing",
+    "stop_doing": [
+      {"action": "", "why": "", "quote_or_stat": ""}
     ],
     "start_doing": [
-      {
-        "action": "End on a high note and leave space — let them come to you",
-        "timing": "After their next initiation, or after 5 full days of no contact",
-        "reason": "Fearful-avoidants need to feel that closeness is THEIR choice",
-        "script": "Share one genuinely fun thing, no question mark at the end, and let the conversation land"
-      }
+      {"action": "", "why": "", "script": ""}
     ],
-    "roadmap": "Next two weeks: cut initiation frequency, watch whether they step forward.",
-    "walkaway_point": {
-      "timeframe": "2 weeks",
-      "trigger": "Another 3+ day left-on-read, or zero initiations from them while you run the strategy",
-      "reason": "Past this point the cost of investing exceeds any possible return"
-    }
+    "experiment": {
+      "name": "Two-week pacing experiment / closure ritual / DTR script",
+      "steps": ["step 1", "step 2", "step 3"],
+      "success_condition": "what would count as healthy movement",
+      "exit_condition": "what means stop investing"
+    },
+    "closing_note": "Clinical but entertaining final note."
   },
 
-  "key_findings": [
-    {
-      "title": "Finding 1 title",
-      "quote": "original message quote",
-      "analysis": "the read"
-    }
-  ],
-
-  "simp_description": "Statistical description of one-sided investment (if severe asymmetry exists, say it here plainly)",
-  "love_description": "Statistical description of being-loved signals",
-  "verdict": "Overall verdict (2-3 sentences, witty but genuinely insightful)"
+  "citations": [
+    "Rusbult (1980)",
+    "Brennan, Clark & Shaver (1998)",
+    "Reis & Shaver (1988)",
+    "Ireland & Pennebaker (2010)",
+    "Karan, Rosenthal & Robbins (2018)"
+  ]
 }
 ```

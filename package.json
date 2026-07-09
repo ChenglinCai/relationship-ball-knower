@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Local iMessage relationship analysis — reads a thread, computes texting stats, and renders a styled report.",
   "scripts": {
+    "check": "node scripts/setup_check.mjs",
     "list": "node scripts/list_chats.mjs",
     "extract": "node scripts/extract_messages.mjs"
   },

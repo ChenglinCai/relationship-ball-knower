@@ -7,13 +7,14 @@ Two modes:
    Prints JSON with time-range options and a recommendation, so the skill
    can show the user a menu.
 
-2. Generate (--output + --since [+ --until])
+2. Generate (--output + --relationship-status + --since [+ --until])
    Stratified-samples within the chosen range and writes chat_history.txt.
-   Four key windows: origin / peak conflict / last 30 days / repair moments.
+   Four key windows: origin / peak conflict / recent-or-final month /
+   repair moments.
 
    --until (for ex / ended-relationship analysis): hard-cut messages after
-   the breakup date. The "last 30 days" window then becomes "the final month
-   of the relationship" — the key window for understanding how it ended.
+   the breakup date. The "last 30 days" label is never used for ended
+   relationships; that slice is explicitly called the final month.
 
 Usage:
   python3 scripts/build_chat_history.py --input data/messages.json --preview
@@ -74,7 +75,7 @@ def negative_score(text):
 # PREVIEW MODE
 # ──────────────────────────────────────────────
 
-def build_preview(data):
+def build_preview(data, relationship_status):
     msgs = data.get("messages", [])
     if not msgs:
         print(json.dumps({"error": "Message list is empty"}))
@@ -135,6 +136,7 @@ def build_preview(data):
 
     result = {
         "total": total,
+        "relationship_status": relationship_status,
         "date_range": [first_dt.strftime("%Y-%m-%d"), last_dt.strftime("%Y-%m-%d")],
         "span_days": span_days,
         "me_count": sum(1 for m in msgs if m.get("sender") == "me"),
@@ -212,7 +214,7 @@ def write_window(f, title, msgs):
     f.write(f"\n({len(msgs)} messages)\n")
 
 
-def build_generate(data, since_str, output_path):
+def build_generate(data, since_str, output_path, relationship_status):
     msgs = data.get("messages", [])
     if not msgs:
         print(json.dumps({"error": "Message list is empty"}))
@@ -232,8 +234,13 @@ def build_generate(data, since_str, output_path):
     me_count = sum(1 for m in scoped if m.get("sender") == "me")
     them_count = sum(1 for m in scoped if m.get("sender") == "them")
 
-    recent_cutoff = last_ts - 30 * 86400
-    recent_msgs = [m for m in text_msgs if m["timestamp"] >= recent_cutoff][:200]
+    month_cutoff = last_ts - 30 * 86400
+    month_msgs = [m for m in text_msgs if m["timestamp"] >= month_cutoff][:200]
+    month_title = (
+        "Window 3: Last 30 days (ongoing/pursuing relationship, up to 200 text messages)"
+        if relationship_status in ("ongoing", "pursuing")
+        else "Window 3: Final month before the relationship cutoff (up to 200 text messages)"
+    )
 
     repair_chunks = find_repair_moments(all_msgs)
 
@@ -244,6 +251,7 @@ def build_generate(data, since_str, output_path):
         f.write("=== Chat History Analysis Scope ===\n")
         f.write("=" * 60 + "\n")
         f.write(f"Time range: {fmt_ts(first_ts)} ~ {fmt_ts(last_ts)}\n")
+        f.write(f"Relationship status selected by user: {relationship_status}\n")
         f.write(f"Total messages: {total} (including non-text)\n")
         f.write(f"Text messages: {len(text_msgs)}\n")
         f.write(f"Sent by me: {me_count} | Sent by them: {them_count}\n")
@@ -258,7 +266,7 @@ def build_generate(data, since_str, output_path):
         w2_start = fmt_ts(window2[0]["timestamp"]) if window2 else "N/A"
         write_window(f, f"Window 2: Peak conflict (100 messages from {w2_start})", window2)
 
-        write_window(f, "Window 3: Last 30 days (up to 200 text messages)", recent_msgs)
+        write_window(f, month_title, month_msgs)
 
         if repair_chunks:
             f.write("\n" + "=" * 60 + "\n")
@@ -286,7 +294,7 @@ def build_generate(data, since_str, output_path):
         "windows": {
             "origin": len(window1),
             "conflict": len(window2),
-            "recent_30d": len(recent_msgs),
+            "recent_or_final_month": len(month_msgs),
             "repair_moments": len(repair_chunks),
         }
     }
@@ -305,6 +313,8 @@ def main():
     parser.add_argument("--output", help="Output chat_history.txt path (generate mode)")
     parser.add_argument("--since", help="Start date YYYY-MM-DD (generate mode; omit for everything)")
     parser.add_argument("--until", help="End date YYYY-MM-DD, cut messages after it (ex-relationship analysis)")
+    parser.add_argument("--relationship-status", choices=["ongoing", "ended", "pursuing"], default="ongoing",
+                        help="Ask the user: ongoing, ended, or pursuing. Controls recent/final-month labeling.")
     args = parser.parse_args()
 
     if not os.path.exists(args.input):
@@ -322,9 +332,9 @@ def main():
             sys.exit(1)
 
     if args.preview:
-        build_preview(data)
+        build_preview(data, args.relationship_status)
     elif args.output:
-        build_generate(data, args.since, args.output)
+        build_generate(data, args.since, args.output, args.relationship_status)
     else:
         parser.error("Specify --preview or --output")
 

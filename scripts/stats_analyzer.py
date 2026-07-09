@@ -1,20 +1,27 @@
 """
-stats_analyzer.py - Statistical analysis engine (iMessage / English edition)
+stats_analyzer.py — Quantitative texting analytics engine (iMessage).
 
-Input:  messages.json (output of extract_messages.mjs)
-Output: stats.json (pure numbers, consumed by the AI analysis step and the HTML report)
+Input:  messages.json (from extract_messages.mjs)
+Output: stats.json (pure numbers, consumed by the AI analysis step + HTML report)
 
-Dimensions:
-  - Basics: totals, per-side share, time span
-  - Initiative: who starts conversations
-  - Reply speed: average response time per side
-  - Message length: average words/characters per side
-  - Double texting: consecutive unanswered streaks (3+)
-  - Dry replies: "k", "lol", "sure" one-word energy
-  - Goodnight/goodmorning: who says it first/more
-  - Active hours, daily trend
-  - Linguistics: pronouns (we vs I), hedging, conditionals, emotion words
-  - iMessage-specific: tapbacks, unsent messages, left-on-read, late-night texting
+This is the quantitative backbone the psychological modules build on. Where a
+metric operationalizes a published construct, the citation is noted inline so the
+report can stay grounded in the literature rather than vibes.
+
+Metric families
+  - Volume & contribution share
+  - Initiation AND termination of conversations (who opens, who lets it die)
+  - Responsiveness: reply-latency distribution (median + p90), question-asking
+    rate  [Reis & Shaver, 1988, intimacy-as-process / responsiveness]
+  - Reciprocity: turn-taking balance, double-texting, unanswered bids
+  - Linguistic Style Matching (LSM) across 8 function-word categories
+    [Ireland & Pennebaker, 2010, JPSP] — the headline "sync" metric
+  - "We-talk": first-person-plural rate  [Seider et al., 2009; Pennebaker, 2011]
+  - Affect: sentiment balance, enthusiasm markers, and a valence time-trend
+    (warming vs. cooling)
+  - Engagement: goodnight/goodmorning, tapbacks, read receipts, late-night
+  - Temporal: active hours, daily trend, density dispersion
+  - Derived indices: Pursuit / Investment / Sync (0-100)
 """
 import argparse
 import json
@@ -29,382 +36,103 @@ if sys.platform == "win32":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
 
-# Dry / low-effort replies (American texting)
+NEW_CONVERSATION_GAP = 3 * 3600   # gap (s) that starts a new session
+UNANSWERED_GAP = 2 * 3600         # a bid left hanging this long counts as unanswered
+
+# ── Function-word categories for Linguistic Style Matching (Ireland & Pennebaker,
+#    2010). LSM is computed per category as 1 - |p1-p2|/(p1+p2), averaged. ──
+FUNCTION_WORDS = {
+    "personal_pronouns": {
+        "i", "me", "my", "mine", "myself", "we", "us", "our", "ours", "ourselves",
+        "you", "your", "yours", "yourself", "he", "him", "his", "she", "her",
+        "hers", "they", "them", "their", "theirs",
+    },
+    "articles": {"a", "an", "the"},
+    "prepositions": {
+        "in", "on", "at", "to", "from", "with", "about", "for", "of", "by",
+        "as", "into", "over", "under", "after", "before", "between", "through",
+        "during", "without", "within", "around", "against",
+    },
+    "auxiliary_verbs": {
+        "am", "is", "are", "was", "were", "be", "been", "being", "do", "does",
+        "did", "have", "has", "had", "will", "would", "can", "could", "should",
+        "shall", "may", "might", "must", "gonna", "wanna",
+    },
+    "conjunctions": {
+        "and", "but", "or", "so", "because", "although", "though", "while",
+        "if", "then", "than", "since", "unless", "whereas", "plus",
+    },
+    "negations": {"no", "not", "never", "none", "nobody", "nothing", "neither",
+                  "nor", "cant", "cannot", "dont", "doesnt", "didnt", "wont",
+                  "isnt", "arent", "wasnt", "werent", "nope", "nah"},
+    "quantifiers": {"all", "some", "any", "many", "much", "few", "little", "most",
+                    "more", "less", "lot", "lots", "several", "every", "each"},
+    "adverbs": {"really", "very", "just", "so", "too", "also", "actually", "even",
+                "still", "always", "maybe", "probably", "definitely", "literally",
+                "honestly", "kinda", "pretty", "super", "totally", "basically"},
+}
+
 DRY_WORDS = {
-    "k", "kk", "ok", "okay", "ok.", "okay.", "sure", "yeah", "yea", "yep", "yup",
-    "nah", "nope", "cool", "nice", "fine", "word", "bet", "aight", "ight", "mhm",
-    "hm", "hmm", "oh", "ah", "lol", "lmao", "haha", "ha", "true", "tru", "fr",
-    "same", "gotcha", "got it", "damn", "wow", "oof", "rip", "welp", "whatever",
-    "idc", "wtv", "sounds good", "no worries", "np", "all good", "u2", "you too",
+    "k", "kk", "ok", "okay", "sure", "yeah", "yea", "yep", "yup", "nah", "nope",
+    "cool", "nice", "fine", "word", "bet", "aight", "ight", "mhm", "hm", "hmm",
+    "oh", "ah", "lol", "lmao", "haha", "ha", "true", "tru", "fr", "same",
+    "gotcha", "damn", "wow", "oof", "rip", "welp", "whatever", "idc", "wtv", "np",
 }
+GOODNIGHT_WORDS = {"goodnight", "good night", "gn", "gnight", "night night",
+                   "nite", "sweet dreams", "sleep well", "sleep tight"}
+GOODMORNING_WORDS = {"good morning", "gm", "gmorning", "rise and shine"}
 
-GOODNIGHT_WORDS = {
-    "goodnight", "good night", "gn", "gnight", "night night", "nite",
-    "sweet dreams", "sleep well", "sleep tight", "night!", "nightt",
-}
-GOODMORNING_WORDS = {
-    "good morning", "gm", "gmorning", "morning!", "morningg", "rise and shine",
-}
+HEDGING_WORDS = ["maybe", "probably", "perhaps", "i guess", "i think", "kinda",
+                 "kind of", "sorta", "sort of", "idk", "i dont know", "dunno",
+                 "not sure", "possibly", "lowkey", "i feel like", "it seems",
+                 "we'll see", "well see"]
+CONDITIONAL_MARKERS = ["if you", "if we", "if i", "unless", "depends",
+                       "as long as", "only if", "once you", "once we", "if things"]
+POSITIVE_WORDS = ["love", "miss you", "miss u", "can't wait", "cant wait",
+                  "excited", "happy", "cute", "sweet", "adorable", "babe", "baby",
+                  "honey", "beautiful", "handsome", "gorgeous", "amazing",
+                  "awesome", "perfect", "thank you", "thanks", "yay", "hehe",
+                  "so fun", "so good", "best", "proud of you", "thinking of you",
+                  "wanna see you", "want to see you", "cuddle", "kiss", "hug",
+                  "❤️", "😍", "🥰", "😘", "💕", "💖", "☺️", "🤗", "😊", "🥺"]
+NEGATIVE_WORDS = ["tired", "exhausted", "annoyed", "annoying", "upset", "sad",
+                  "hurt", "angry", "mad", "frustrated", "disappointed", "whatever",
+                  "nevermind", "never mind", "forget it", "idc", "i don't care",
+                  "done", "over it", "hate", "ugh", "wtf", "fml", "crying",
+                  "stressed", "sick of", "fed up", "give up", "not okay",
+                  "leave me alone", "this isn't working",
+                  "😔", "😢", "😭", "💔", "🙄", "😤", "😒"]
 
-# Gap (seconds) after which a new conversation session begins
-NEW_CONVERSATION_GAP = 3 * 3600  # 3 hours
-
-# Linguistic lexicons (matched case-insensitively; \b word boundaries where noted)
-HEDGING_WORDS = [
-    "maybe", "probably", "perhaps", "i guess", "i think", "kinda", "kind of",
-    "sorta", "sort of", "idk", "i don't know", "i dont know", "dunno", "not sure",
-    "possibly", "lowkey", "i feel like", "it seems", "we'll see", "well see",
-]
-CONDITIONAL_MARKERS = [
-    "if you", "if we", "if i", "unless", "depends", "as long as", "only if",
-    "when you're ready", "once you", "once we", "if things",
-]
-POSITIVE_EMOTION_WORDS = [
-    "love", "miss you", "miss u", "can't wait", "cant wait", "excited", "happy",
-    "cute", "sweet", "adorable", "babe", "baby", "honey", "beautiful", "handsome",
-    "gorgeous", "amazing", "awesome", "perfect", "thank you", "thanks", "yay",
-    "hehe", "so fun", "so good", "best", "proud of you", "thinking of you",
-    "wanna see you", "want to see you", "date", "cuddle", "kiss", "hug",
-    "❤️", "😍", "🥰", "😘", "💕", "💖", "☺️", "🤗", "😊",
-]
-NEGATIVE_EMOTION_WORDS = [
-    "tired", "exhausted", "annoyed", "annoying", "upset", "sad", "hurt", "angry",
-    "mad", "frustrated", "disappointed", "whatever", "nevermind", "never mind",
-    "forget it", "idc", "i don't care", "i dont care", "done", "over it", "hate",
-    "ugh", "wtf", "fml", "crying", "stressed", "sick of", "fed up", "give up",
-    "not okay", "not ok", "leave me alone", "we're not", "this isn't working",
-    "😔", "😢", "😭", "💔", "🙄", "😤", "😒",
-]
+WORD_RE = re.compile(r"[a-z0-9']+")
+ELONG_RE = re.compile(r"(.)\1\1")          # 3+ repeated chars: "sooo", "hahaha"
+CAPS_RE = re.compile(r"\b[A-Z]{3,}\b")     # ALLCAPS words len>=3
+EMOJI_RE = re.compile(
+    "[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF]"
+)
 
 
 def load_messages(path):
-    # Accept UTF-8 with or without BOM.
     with open(path, encoding="utf-8-sig") as f:
         return json.load(f)
 
 
-def filter_text_messages(messages):
-    """Keep only text messages for content analysis."""
+def tokens(text):
+    return WORD_RE.findall(text.lower())
+
+
+def text_messages(messages):
     return [m for m in messages if m["type"] == "text" and m["sender"] in ("me", "them")]
 
 
-def word_count(text):
-    return len(re.findall(r"[A-Za-z0-9']+", text))
-
-
-def detect_conversations(messages):
-    """Split the message stream into sessions; used to find who initiates."""
-    if not messages:
-        return []
-    conversations = []
-    current = [messages[0]]
-    for msg in messages[1:]:
-        gap = msg["timestamp"] - current[-1]["timestamp"]
-        if gap > NEW_CONVERSATION_GAP:
-            conversations.append(current)
-            current = [msg]
-        else:
-            current.append(msg)
-    if current:
-        conversations.append(current)
-    return conversations
-
-
-def analyze_reply_times(messages):
-    """Average reply latency (seconds) per side."""
-    my_reply_times = []
-    their_reply_times = []
-    last_sender = None
-    last_time = None
-    for msg in messages:
-        if last_sender is not None and msg["sender"] != last_sender:
-            gap = msg["timestamp"] - last_time
-            if 10 <= gap <= 86400:  # ignore near-simultaneous and >1 day
-                if msg["sender"] == "me":
-                    my_reply_times.append(gap)
-                else:
-                    their_reply_times.append(gap)
-        last_sender = msg["sender"]
-        last_time = msg["timestamp"]
-    avg_my = sum(my_reply_times) / len(my_reply_times) if my_reply_times else 0
-    avg_their = sum(their_reply_times) / len(their_reply_times) if their_reply_times else 0
-    return avg_my, avg_their
-
-
-def detect_double_texting(messages):
-    """Streaks of 3+ consecutive messages without a reply (double/triple texting)."""
-    my_bombs = 0
-    their_bombs = 0
-    my_consecutive = 0
-    their_consecutive = 0
-    my_max_consecutive = 0
-    their_max_consecutive = 0
-    last_sender = None
-    for msg in messages:
-        sender = msg["sender"]
-        if sender == last_sender:
-            if sender == "me":
-                my_consecutive += 1
-            else:
-                their_consecutive += 1
-        else:
-            if last_sender == "me" and my_consecutive >= 3:
-                my_bombs += 1
-            if last_sender == "them" and their_consecutive >= 3:
-                their_bombs += 1
-            my_max_consecutive = max(my_max_consecutive, my_consecutive)
-            their_max_consecutive = max(their_max_consecutive, their_consecutive)
-            if sender == "me":
-                my_consecutive = 1
-                their_consecutive = 0
-            else:
-                their_consecutive = 1
-                my_consecutive = 0
-        last_sender = sender
-    return {
-        "my_bomb_count": my_bombs,
-        "their_bomb_count": their_bombs,
-        "my_max_consecutive": my_max_consecutive,
-        "their_max_consecutive": their_max_consecutive,
-    }
-
-
-def detect_dry_replies(text_messages):
-    """Low-effort replies: known dry words, or a single very short token."""
-    my_dry = 0
-    their_dry = 0
-    dry_word_count = defaultdict(int)
-    for msg in text_messages:
-        content = msg["content"].strip().lower().rstrip("!.")
-        is_dry = content in DRY_WORDS or (word_count(content) <= 1 and len(content) <= 4)
-        if is_dry and content:
-            dry_word_count[content] += 1
-            if msg["sender"] == "me":
-                my_dry += 1
-            else:
-                their_dry += 1
-    return {
-        "my_cold_count": my_dry,
-        "their_cold_count": their_dry,
-        "cold_words": dict(sorted(dry_word_count.items(), key=lambda x: -x[1])[:10]),
-    }
-
-
-def detect_unanswered(messages):
-    """One side texts, the other doesn't respond for >2h."""
-    my_unanswered = 0
-    their_unanswered = 0
-    last_sender = None
-    last_time = None
-    pending_sender = None
-    for msg in messages:
-        if last_sender is not None and msg["sender"] != last_sender:
-            gap = msg["timestamp"] - last_time
-            if gap > 7200 and pending_sender:
-                if pending_sender == "me":
-                    my_unanswered += 1
-                else:
-                    their_unanswered += 1
-            pending_sender = None
-        else:
-            pending_sender = msg["sender"]
-        last_sender = msg["sender"]
-        last_time = msg["timestamp"]
-    return {"my_unanswered": my_unanswered, "their_unanswered": their_unanswered}
-
-
-def detect_goodnight(text_messages):
-    my_goodnight = 0
-    their_goodnight = 0
-    for msg in text_messages:
-        content = msg["content"].lower().strip()
-        if any(w in content for w in GOODNIGHT_WORDS) or content in {"night", "nights"}:
-            if msg["sender"] == "me":
-                my_goodnight += 1
-            else:
-                their_goodnight += 1
-    return {"my_goodnight": my_goodnight, "their_goodnight": their_goodnight}
-
-
-def count_lexicon(content_lower, lexicon):
-    return sum(1 for w in lexicon if w in content_lower)
-
-
-def analyze_linguistics(text_messages, all_messages):
-    """Pronouns, hedging, conditionals, emotion words, unsent messages."""
-    we_re = re.compile(r"\b(we|us|our|ours)\b", re.IGNORECASE)
-    i_re = re.compile(r"\b(i|me|my|mine|i'm|im|i'll|i'd|i've)\b", re.IGNORECASE)
-
-    counters = {s: defaultdict(int) for s in ("me", "them")}
-    for msg in text_messages:
-        content = msg["content"]
-        lower = content.lower()
-        c = counters[msg["sender"]]
-        c["we"] += len(we_re.findall(content))
-        c["i"] += len(i_re.findall(content))
-        c["hedging"] += count_lexicon(lower, HEDGING_WORDS)
-        c["conditional"] += count_lexicon(lower, CONDITIONAL_MARKERS)
-        c["positive"] += count_lexicon(lower, POSITIVE_EMOTION_WORDS)
-        c["negative"] += count_lexicon(lower, NEGATIVE_EMOTION_WORDS)
-
-    # Unsent messages (iMessage "unsend" = the retracted-message signal)
-    my_unsent = sum(1 for m in all_messages if m["sender"] == "me" and m["type"] == "unsent")
-    their_unsent = sum(1 for m in all_messages if m["sender"] == "them" and m["type"] == "unsent")
-
-    def pos_ratio(c):
-        total = c["positive"] + c["negative"]
-        return round(c["positive"] / total, 3) if total > 0 else 0.5
-
-    me, them = counters["me"], counters["them"]
-    return {
-        "pronoun_we_count": {"me": me["we"], "them": them["we"]},
-        "pronoun_i_count": {"me": me["i"], "them": them["i"]},
-        "hedging_words_count": {"me": me["hedging"], "them": them["hedging"]},
-        "conditional_count": {"me": me["conditional"], "them": them["conditional"]},
-        "positive_emotion_count": {"me": me["positive"], "them": them["positive"]},
-        "negative_emotion_count": {"me": me["negative"], "them": them["negative"]},
-        "positive_emotion_ratio": {"me": pos_ratio(me), "them": pos_ratio(them)},
-        "revoke_count": {"me": my_unsent, "them": their_unsent},
-    }
-
-
-def analyze_tapbacks(all_messages):
-    """Tapback reactions given by each side, by kind."""
-    given = {s: defaultdict(int) for s in ("me", "them")}
-    totals = {"me": 0, "them": 0}
-    for m in all_messages:
-        if m["type"] == "reaction" and not m.get("reaction_removed"):
-            kind = m.get("reaction_kind", "unknown")
-            given[m["sender"]][kind] += 1
-            totals[m["sender"]] += 1
-    return {
-        "my_tapbacks_given": totals["me"],
-        "their_tapbacks_given": totals["them"],
-        "my_tapback_kinds": dict(given["me"]),
-        "their_tapback_kinds": dict(given["them"]),
-    }
-
-
-def analyze_read_receipts(all_messages):
-    """Left-on-read detection. Only meaningful when they share read receipts:
-    read_at on my messages = when they read it. If they read and then stay
-    silent >2h before their next message, that's a left-on-read event."""
-    read_events = [m for m in all_messages if m["sender"] == "me" and m.get("read_at")]
-    if not read_events:
-        return {"visible": False}
-
-    them_msgs = [m for m in all_messages if m["sender"] == "them"]
-    left_on_read = 0
-    read_to_reply = []
-    for m in read_events:
-        read_at = m["read_at"]
-        nxt = next((t["timestamp"] for t in them_msgs if t["timestamp"] > read_at), None)
-        if nxt is None:
-            left_on_read += 1
-        else:
-            delay = nxt - read_at
-            read_to_reply.append(delay)
-            if delay > 7200:
-                left_on_read += 1
-    avg = sum(read_to_reply) / len(read_to_reply) if read_to_reply else 0
-    return {
-        "visible": True,
-        "my_messages_read": len(read_events),
-        "left_on_read_count": left_on_read,
-        "avg_read_to_reply_seconds": round(avg),
-        "avg_read_to_reply_human": fmt_duration(avg),
-    }
-
-
-def analyze_late_night(all_messages):
-    """Messages sent between midnight and 4am, per side."""
-    counts = {"me": 0, "them": 0}
-    for m in all_messages:
-        hour = datetime.fromtimestamp(m["timestamp"]).hour
-        if 0 <= hour < 4:
-            counts[m["sender"]] += 1
-    return {"my_late_night": counts["me"], "their_late_night": counts["them"]}
-
-
-def compute_scores(stats):
-    """Effort index, loved index, dry index (0-100)."""
-    basic = stats["basic"]
-    initiative = stats["initiative"]
-    reply = stats["reply_speed"]
-    bombing = stats["bombing"]
-    unanswered = stats["unanswered"]
-    goodnight = stats["goodnight"]
-    cold = stats["cold_response"]
-
-    total = basic["total_messages"]
-    my_total = basic["my_messages"]
-    their_total = basic["their_messages"]
-
-    # === Effort index (how hard I'm chasing) ===
-    simp_score = 0.0
-    my_ratio = my_total / total if total > 0 else 0.5
-    simp_score += 20 * min(my_ratio / 0.7, 1.0)
-
-    total_starts = initiative["my_starts"] + initiative["their_starts"]
-    my_start_ratio = initiative["my_starts"] / total_starts if total_starts > 0 else 0.5
-    simp_score += 25 * min(my_start_ratio / 0.75, 1.0)
-
-    my_speed = reply["my_avg_seconds"]
-    their_speed = reply["their_avg_seconds"]
-    if their_speed > 0 and my_speed > 0:
-        speed_ratio = their_speed / my_speed
-        simp_score += 20 * min(speed_ratio / 10, 1.0)
-    elif my_speed > 0 and their_speed == 0:
-        simp_score += 20
-
-    bomb_ratio = bombing["my_bomb_count"] / max(total_starts, 1)
-    simp_score += 15 * min(bomb_ratio / 0.3, 1.0)
-
-    total_goodnight = goodnight["my_goodnight"] + goodnight["their_goodnight"]
-    if total_goodnight > 0:
-        my_gn_ratio = goodnight["my_goodnight"] / total_goodnight
-        simp_score += 10 * min(my_gn_ratio / 0.8, 1.0)
-
-    if unanswered["my_unanswered"] > 5:
-        simp_score += 10
-
-    simp_index = min(int(simp_score), 100)
-
-    # === Loved index (how invested they are) ===
-    loved_score = 0.0
-    their_ratio = their_total / total if total > 0 else 0.5
-    loved_score += 20 * min(their_ratio / 0.5, 1.0)
-    loved_score += 25 * min(initiative["their_starts"] / max(total_starts * 0.4, 1), 1.0)
-    if their_speed > 0 and my_speed > 0:
-        their_responsiveness = my_speed / their_speed
-        loved_score += 20 * min(their_responsiveness / 3, 1.0)
-    my_len = stats["message_length"]["my_avg_words"]
-    their_len = stats["message_length"]["their_avg_words"]
-    if my_len > 0:
-        len_ratio = their_len / my_len
-        loved_score += 15 * min(len_ratio / 1.0, 1.0)
-    if total_goodnight > 0:
-        their_gn_ratio = goodnight["their_goodnight"] / total_goodnight
-        loved_score += 10 * min(their_gn_ratio / 0.6, 1.0)
-    their_cold_ratio = cold["their_cold_count"] / max(their_total, 1)
-    loved_score += 10 * (1 - min(their_cold_ratio / 0.3, 1.0))
-    loved_index = min(int(loved_score), 100)
-
-    # === Dry index (how dry they are toward me) ===
-    cold_score = 0.0
-    cold_ratio = cold["their_cold_count"] / max(their_total, 1)
-    cold_score += 40 * min(cold_ratio / 0.3, 1.0)
-    if their_speed > 0 and my_speed > 0 and their_speed > my_speed * 5:
-        cold_score += 30
-    if their_total > 0 and my_total / their_total > 2:
-        cold_score += 30
-    cold_index = min(int(cold_score), 100)
-
-    return {
-        "simp_index": simp_index,
-        "loved_index": loved_index,
-        "cold_index": cold_index,
-    }
+def percentile(sorted_vals, pct):
+    if not sorted_vals:
+        return 0.0
+    k = (len(sorted_vals) - 1) * pct
+    lo = math.floor(k)
+    hi = math.ceil(k)
+    if lo == hi:
+        return float(sorted_vals[int(k)])
+    return sorted_vals[lo] * (hi - k) + sorted_vals[hi] * (k - lo)
 
 
 def fmt_duration(seconds):
@@ -412,191 +140,586 @@ def fmt_duration(seconds):
         return f"{int(seconds)} sec"
     if seconds < 3600:
         return f"{int(seconds / 60)} min"
-    return f"{seconds / 3600:.1f} hr"
+    if seconds < 86400:
+        return f"{seconds / 3600:.1f} hr"
+    return f"{seconds / 86400:.1f} days"
+
+
+# ── Sessions, initiation & termination ─────────────────────────────────────
+def sessions(messages):
+    if not messages:
+        return []
+    out, cur = [], [messages[0]]
+    for m in messages[1:]:
+        if m["timestamp"] - cur[-1]["timestamp"] > NEW_CONVERSATION_GAP:
+            out.append(cur)
+            cur = [m]
+        else:
+            cur.append(m)
+    out.append(cur)
+    return out
+
+
+# ── Responsiveness: reply latency distribution ─────────────────────────────
+def reply_latencies(messages):
+    mine, theirs = [], []
+    last_sender, last_t = None, None
+    for m in messages:
+        if last_sender is not None and m["sender"] != last_sender:
+            gap = m["timestamp"] - last_t
+            if 10 <= gap <= 3 * 86400:
+                (mine if m["sender"] == "me" else theirs).append(gap)
+        last_sender, last_t = m["sender"], m["timestamp"]
+    return sorted(mine), sorted(theirs)
+
+
+# ── Reciprocity ────────────────────────────────────────────────────────────
+def turn_taking(messages):
+    """Fraction of adjacent pairs where the sender switches (1.0 = perfect
+    ping-pong, low = long monologues)."""
+    if len(messages) < 2:
+        return 0.0
+    switches = sum(1 for a, b in zip(messages, messages[1:]) if a["sender"] != b["sender"])
+    return round(switches / (len(messages) - 1), 3)
+
+
+def double_texting(messages):
+    counts = {"me": 0, "them": 0}
+    max_streak = {"me": 0, "them": 0}
+    streak = {"me": 0, "them": 0}
+    last = None
+    for m in messages:
+        s = m["sender"]
+        streak[s] = streak[s] + 1 if s == last else 1
+        if s != last:
+            streak["me" if s == "them" else "them"] = 0
+        max_streak[s] = max(max_streak[s], streak[s])
+        last = s
+    # count streaks of >=3 by re-scanning
+    for s in ("me", "them"):
+        run, c = 0, 0
+        prev = None
+        for m in messages:
+            if m["sender"] == s:
+                run = run + 1 if prev == s else 1
+            else:
+                if run >= 3:
+                    c += 1
+                run = 0
+            prev = m["sender"]
+        if run >= 3:
+            c += 1
+        counts[s] = c
+    return counts, max_streak
+
+
+def unanswered(messages):
+    counts = {"me": 0, "them": 0}
+    for i, m in enumerate(messages[:-1]):
+        nxt = messages[i + 1]
+        if nxt["sender"] != m["sender"] and nxt["timestamp"] - m["timestamp"] > UNANSWERED_GAP:
+            counts[m["sender"]] += 1
+    return counts
+
+
+# ── Linguistic Style Matching (Ireland & Pennebaker, 2010) ─────────────────
+def lsm(text_msgs):
+    counts = {s: {c: 0 for c in FUNCTION_WORDS} for s in ("me", "them")}
+    totals = {"me": 0, "them": 0}
+    for m in text_msgs:
+        s = m["sender"]
+        for w in tokens(m["content"]):
+            totals[s] += 1
+            for cat, words in FUNCTION_WORDS.items():
+                if w in words:
+                    counts[s][cat] += 1
+    if totals["me"] == 0 or totals["them"] == 0:
+        return {"overall": 0.0, "categories": {}, "hint": "not enough text"}
+    cats = {}
+    for cat in FUNCTION_WORDS:
+        p1 = counts["me"][cat] / totals["me"]
+        p2 = counts["them"][cat] / totals["them"]
+        cats[cat] = round(1 - abs(p1 - p2) / (p1 + p2 + 1e-6), 3)
+    overall = round(sum(cats.values()) / len(cats), 3)
+    if overall >= 0.85:
+        hint = "high — you two mirror each other's speech style closely"
+    elif overall >= 0.7:
+        hint = "moderate — decent stylistic sync"
+    else:
+        hint = "low — you talk past each other stylistically"
+    return {"overall": overall, "categories": cats, "hint": hint}
+
+
+# ── Affect & valence trend ─────────────────────────────────────────────────
+def count_lex(low, lexicon):
+    return sum(low.count(w) for w in lexicon)
+
+
+def enthusiasm_score(msgs):
+    if not msgs:
+        return 0.0
+    hits = 0
+    for m in msgs:
+        c = m["content"]
+        if "!" in c or ELONG_RE.search(c.lower()) or CAPS_RE.search(c) or EMOJI_RE.search(c):
+            hits += 1
+    return round(hits / len(msgs), 3)
+
+
+def valence_trend(text_msgs):
+    """Linear-regression slope of per-message sentiment over time index.
+    Positive = warming, negative = cooling. Normalized to a small range."""
+    scored = []
+    for m in text_msgs:
+        low = m["content"].lower()
+        v = count_lex(low, POSITIVE_WORDS) - count_lex(low, NEGATIVE_WORDS)
+        scored.append(v)
+    n = len(scored)
+    if n < 20:
+        return 0.0, "insufficient"
+    xs = list(range(n))
+    mx = sum(xs) / n
+    my = sum(scored) / n
+    denom = sum((x - mx) ** 2 for x in xs)
+    if denom == 0:
+        return 0.0, "flat"
+    slope = sum((xs[i] - mx) * (scored[i] - my) for i in range(n)) / denom
+    slope_per_1k = round(slope * 1000, 3)
+    if slope_per_1k > 0.5:
+        trend = "warming"
+    elif slope_per_1k < -0.5:
+        trend = "cooling"
+    else:
+        trend = "flat"
+    return slope_per_1k, trend
+
+
+# ── iMessage-specific engagement ───────────────────────────────────────────
+def tapbacks(messages):
+    given = {s: defaultdict(int) for s in ("me", "them")}
+    totals = {"me": 0, "them": 0}
+    for m in messages:
+        if m["type"] == "reaction" and not m.get("reaction_removed"):
+            given[m["sender"]][m.get("reaction_kind", "unknown")] += 1
+            totals[m["sender"]] += 1
+    return {
+        "my_given": totals["me"], "their_given": totals["them"],
+        "my_kinds": dict(given["me"]), "their_kinds": dict(given["them"]),
+    }
+
+
+def read_receipts(messages):
+    read = [m for m in messages if m["sender"] == "me" and m.get("read_at")]
+    if not read:
+        return {"visible": False}
+    them = [m for m in messages if m["sender"] == "them"]
+    left, delays = 0, []
+    for m in read:
+        nxt = next((t["timestamp"] for t in them if t["timestamp"] > m["read_at"]), None)
+        if nxt is None:
+            left += 1
+        else:
+            d = nxt - m["read_at"]
+            delays.append(d)
+            if d > UNANSWERED_GAP:
+                left += 1
+    avg = sum(delays) / len(delays) if delays else 0
+    return {
+        "visible": True, "my_messages_read": len(read), "left_on_read_count": left,
+        "avg_read_to_reply_seconds": round(avg), "avg_read_to_reply_human": fmt_duration(avg),
+    }
+
+
+# ── Scores ─────────────────────────────────────────────────────────────────
+def clamp100(x):
+    return max(0, min(100, int(round(x))))
+
+
+def compute_scores(s):
+    b, ini, rsp, rec = s["basic"], s["initiation"], s["responsiveness"], s["reciprocity"]
+    aff, lang = s["affect"], s["lsm"]
+    total = max(b["total_messages"], 1)
+    my_ratio = b["my_messages"] / total
+    their_ratio = b["their_messages"] / total
+
+    start_total = max(ini["my_starts"] + ini["their_starts"], 1)
+    my_start = ini["my_starts"] / start_total
+    their_start = ini["their_starts"] / start_total
+
+    my_med = max(rsp["my_median_sec"], 1)
+    their_med = max(rsp["their_median_sec"], 1)
+
+    # Pursuit: how much harder you push than they do.
+    pursuit = (
+        22 * min(my_ratio / 0.65, 1.0) +
+        26 * min(my_start / 0.7, 1.0) +
+        18 * min((their_med / my_med) / 6, 1.0) +
+        16 * min(rec["my_double_text_rate"] / 0.25, 1.0) +
+        10 * min(rsp["my_question_rate"] / max(rsp["their_question_rate"], 0.01) / 2, 1.0) +
+        8 * min(s["engagement"]["goodnight"]["me"] /
+                max(s["engagement"]["goodnight"]["me"] + s["engagement"]["goodnight"]["them"], 1) / 0.8, 1.0)
+    )
+
+    # Investment (theirs): how much they actually give back.
+    investment = (
+        22 * min(their_ratio / 0.5, 1.0) +
+        24 * min(their_start / 0.4, 1.0) +
+        18 * min((my_med / their_med) / 2, 1.0) +
+        14 * min(rsp["their_question_rate"] / 0.15, 1.0) +
+        12 * aff["their_pos_ratio"] +
+        10 * min(s["engagement"]["tapbacks"]["their_given"] / max(b["their_messages"] * 0.05, 1), 1.0)
+    )
+
+    # Sync: mutuality/chemistry, anchored on LSM (Ireland & Pennebaker).
+    latency_sym = 1 - min(abs(math.log((their_med / my_med))) / math.log(10), 1.0)
+    length_sym = s["volume"]["length_symmetry"]
+    sync = (
+        55 * lang["overall"] +
+        20 * rec["turn_taking_balance"] +
+        15 * latency_sym +
+        10 * length_sym
+    )
+    return {
+        "pursuit_index": clamp100(pursuit),
+        "investment_index": clamp100(investment),
+        "sync_index": clamp100(sync),
+    }
+
+
+def sentiment_value(text):
+    low = text.lower()
+    return count_lex(low, POSITIVE_WORDS) - count_lex(low, NEGATIVE_WORDS)
+
+
+def autocorr(values):
+    if len(values) < 3:
+        return 0.0
+    a = values[:-1]
+    b = values[1:]
+    ma = sum(a) / len(a)
+    mb = sum(b) / len(b)
+    da = sum((x - ma) ** 2 for x in a)
+    db = sum((x - mb) ** 2 for x in b)
+    if da == 0 or db == 0:
+        return 0.0
+    return round(sum((a[i] - ma) * (b[i] - mb) for i in range(len(a))) / math.sqrt(da * db), 3)
+
+
+def window_features(win):
+    """Compute compact features for one time-series window. These are designed
+    for visualization: relationship 'pressure', sync, warmth, cadence, and who
+    is carrying the conversational ball."""
+    if not win:
+        return {}
+    txt = text_messages(win)
+    me = [m for m in win if m["sender"] == "me"]
+    them = [m for m in win if m["sender"] == "them"]
+    my_txt = [m for m in txt if m["sender"] == "me"]
+    their_txt = [m for m in txt if m["sender"] == "them"]
+    total = max(len(win), 1)
+    sess = sessions(win)
+    dbl, streak = double_texting(win)
+    mine_lat, theirs_lat = reply_latencies(win)
+    my_med = percentile(mine_lat, 0.5)
+    their_med = percentile(theirs_lat, 0.5)
+    vals = [sentiment_value(m["content"]) for m in txt]
+    warmth = round(sum(vals) / max(len(vals), 1), 3)
+    volatility = round(math.sqrt(sum((v - warmth) ** 2 for v in vals) / len(vals)), 3) if vals else 0.0
+    l = lsm(txt)
+    my_starts = sum(1 for c in sess if c and c[0]["sender"] == "me")
+    their_starts = sum(1 for c in sess if c and c[0]["sender"] == "them")
+    start_total = max(my_starts + their_starts, 1)
+    my_ratio = len(me) / total
+    their_ratio = len(them) / total
+    my_q = sum(1 for m in my_txt if "?" in m["content"]) / max(len(my_txt), 1)
+    their_q = sum(1 for m in their_txt if "?" in m["content"]) / max(len(their_txt), 1)
+    pursuit = clamp100(
+        35 * min(my_ratio / 0.65, 1) +
+        30 * min((my_starts / start_total) / 0.7, 1) +
+        20 * min((their_med / max(my_med, 1)) / 6, 1) +
+        15 * min(dbl["me"] / max(len(sess), 1) / 0.25, 1)
+    )
+    investment = clamp100(
+        35 * min(their_ratio / 0.5, 1) +
+        30 * min((their_starts / start_total) / 0.4, 1) +
+        20 * min((my_med / max(their_med, 1)) / 2, 1) +
+        15 * min(their_q / 0.15, 1)
+    )
+    # A signed "possession" metric inspired by sports momentum charts:
+    # positive means you are carrying the ball; negative means they are.
+    intensity_delta = round(pursuit - investment, 1)
+    return {
+        "count": len(win),
+        "text_count": len(txt),
+        "my_ratio": round(my_ratio, 3),
+        "their_ratio": round(their_ratio, 3),
+        "my_start_ratio": round(my_starts / start_total, 3),
+        "their_start_ratio": round(their_starts / start_total, 3),
+        "my_median_reply_sec": round(my_med),
+        "their_median_reply_sec": round(their_med),
+        "question_balance": round(their_q - my_q, 3),
+        "turn_taking": turn_taking(win),
+        "warmth": warmth,
+        "volatility": volatility,
+        "emotion_ar1": autocorr(vals),
+        "lsm": l["overall"],
+        "sync": clamp100(65 * l["overall"] + 20 * turn_taking(win) + 15 * (1 - min(abs(my_ratio - 0.5) * 2, 1))),
+        "pursuit": pursuit,
+        "investment": investment,
+        "intensity_delta": intensity_delta,
+        "my_max_streak": streak["me"],
+        "their_max_streak": streak["them"],
+    }
+
+
+def build_time_series(messages, bin_days=7):
+    """Weekly-ish relationship replay data. Each point is a 'match minute':
+    who has the ball, how warm the thread feels, and how synchronized the
+    language is. Also emits automatic annotation candidates for the report."""
+    if not messages:
+        return {"bin_days": bin_days, "points": [], "annotations": []}
+    start = messages[0]["timestamp"]
+    end = messages[-1]["timestamp"]
+    points = []
+    cur = start
+    while cur <= end:
+        nxt = cur + bin_days * 86400
+        win = [m for m in messages if cur <= m["timestamp"] < nxt]
+        feat = window_features(win)
+        if feat:
+            feat["start"] = datetime.fromtimestamp(cur).strftime("%Y-%m-%d")
+            feat["end"] = datetime.fromtimestamp(min(nxt - 1, end)).strftime("%Y-%m-%d")
+            feat["mid_ts"] = int((cur + min(nxt, end)) / 2)
+            points.append(feat)
+        cur = nxt
+
+    annotations = []
+    if points:
+        # Peak pursuit / peak mutuality / coldest week / largest drop.
+        peak_pursuit = max(points, key=lambda p: p["pursuit"])
+        peak_sync = max(points, key=lambda p: p["sync"])
+        coldest = min(points, key=lambda p: p["warmth"])
+        annotations.extend([
+            {"date": peak_pursuit["start"], "type": "peak_pursuit", "label": "Peak pursuit", "metric": peak_pursuit["pursuit"],
+             "why": "You carried the conversational ball most strongly here."},
+            {"date": peak_sync["start"], "type": "peak_sync", "label": "Best sync", "metric": peak_sync["sync"],
+             "why": "The language rhythm and turn-taking looked most mutual here."},
+            {"date": coldest["start"], "type": "coldest_window", "label": "Coldest stretch", "metric": coldest["warmth"],
+             "why": "Lowest emotional warmth in the time series."},
+        ])
+        biggest_drop = None
+        for a, b in zip(points, points[1:]):
+            drop = b["warmth"] - a["warmth"]
+            if biggest_drop is None or drop < biggest_drop[0]:
+                biggest_drop = (drop, a, b)
+        if biggest_drop and biggest_drop[0] < -0.25:
+            annotations.append({
+                "date": biggest_drop[2]["start"], "type": "warmth_drop",
+                "label": "Temperature break", "metric": round(biggest_drop[0], 3),
+                "why": f"Warmth dropped sharply from {biggest_drop[1]['start']} to {biggest_drop[2]['start']}."
+            })
+
+    return {"bin_days": bin_days, "points": points, "annotations": annotations}
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--input", required=True)
-    parser.add_argument("--output", required=True)
-    args = parser.parse_args()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", required=True)
+    ap.add_argument("--output", required=True)
+    ap.add_argument("--relationship-status", choices=["ongoing", "ended", "pursuing"], default="ongoing",
+                    help="Used to label recent-vs-final-window stats. The skill should ask the user.")
+    args = ap.parse_args()
 
     data = load_messages(args.input)
-    messages = data.get("messages", [])
-    contact_display = data.get("contact_display", "them")
-
+    messages = [m for m in data.get("messages", []) if m["sender"] in ("me", "them")]
+    contact = data.get("contact_display", "them")
     if not messages:
-        print(json.dumps({"error": "No messages"}))
-        sys.exit(1)
+        print(json.dumps({"error": "No messages"})); sys.exit(1)
 
-    valid = [m for m in messages if m["sender"] in ("me", "them")]
-    text_msgs = filter_text_messages(valid)
+    txt = text_messages(messages)
+    my_txt = [m for m in txt if m["sender"] == "me"]
+    their_txt = [m for m in txt if m["sender"] == "them"]
+    total = len(messages)
+    my_n = sum(1 for m in messages if m["sender"] == "me")
+    their_n = total - my_n
 
-    my_msgs = [m for m in valid if m["sender"] == "me"]
-    their_msgs = [m for m in valid if m["sender"] == "them"]
-    total = len(valid)
+    ts = [m["timestamp"] for m in messages]
+    d0, d1 = min(ts), max(ts)
+    total_days = max((d1 - d0) // 86400, 1)
+    active_days = len({datetime.fromtimestamp(t).strftime("%Y-%m-%d") for t in ts})
 
-    timestamps = [m["timestamp"] for m in valid]
-    date_start = datetime.fromtimestamp(min(timestamps)).strftime("%Y-%m-%d")
-    date_end = datetime.fromtimestamp(max(timestamps)).strftime("%Y-%m-%d")
-    total_days = max((max(timestamps) - min(timestamps)) // 86400, 1)
+    def avg_words(ms):
+        return round(sum(len(tokens(m["content"])) for m in ms) / len(ms), 1) if ms else 0
+    def avg_chars(ms):
+        return round(sum(len(m["content"]) for m in ms) / len(ms), 1) if ms else 0
 
-    my_text = [m for m in text_msgs if m["sender"] == "me"]
-    their_text = [m for m in text_msgs if m["sender"] == "them"]
-    my_avg_len = sum(len(m["content"]) for m in my_text) / len(my_text) if my_text else 0
-    their_avg_len = sum(len(m["content"]) for m in their_text) / len(their_text) if their_text else 0
-    my_avg_words = sum(word_count(m["content"]) for m in my_text) / len(my_text) if my_text else 0
-    their_avg_words = sum(word_count(m["content"]) for m in their_text) / len(their_text) if their_text else 0
+    my_w, their_w = avg_words(my_txt), avg_words(their_txt)
+    length_symmetry = round(min(my_w, their_w) / max(my_w, their_w), 3) if my_w and their_w else 0.0
 
-    conversations = detect_conversations(valid)
-    my_starts = sum(1 for c in conversations if c[0]["sender"] == "me")
-    their_starts = sum(1 for c in conversations if c[0]["sender"] == "them")
+    sess = sessions(messages)
+    my_starts = sum(1 for c in sess if c[0]["sender"] == "me")
+    their_starts = sum(1 for c in sess if c[0]["sender"] == "them")
+    my_ends = sum(1 for c in sess if c[-1]["sender"] == "me")
+    their_ends = sum(1 for c in sess if c[-1]["sender"] == "them")
 
-    avg_my_reply, avg_their_reply = analyze_reply_times(valid)
-    bombing = detect_double_texting(valid)
-    cold = detect_dry_replies(text_msgs)
-    unanswered = detect_unanswered(valid)
-    goodnight = detect_goodnight(text_msgs)
-    linguistics = analyze_linguistics(text_msgs, valid)
-    tapbacks = analyze_tapbacks(valid)
-    read_receipts = analyze_read_receipts(valid)
-    late_night = analyze_late_night(valid)
+    mine_lat, theirs_lat = reply_latencies(messages)
+    my_med = percentile(mine_lat, 0.5)
+    their_med = percentile(theirs_lat, 0.5)
+
+    def q_rate(ms):
+        return round(sum(1 for m in ms if "?" in m["content"]) / len(ms), 3) if ms else 0.0
+
+    dbl, streak = double_texting(messages)
+    unans = unanswered(messages)
+
+    # affect
+    def affect_counts(ms):
+        pos = neg = 0
+        for m in ms:
+            low = m["content"].lower()
+            pos += count_lex(low, POSITIVE_WORDS)
+            neg += count_lex(low, NEGATIVE_WORDS)
+        return pos, neg
+    my_pos, my_neg = affect_counts(my_txt)
+    their_pos, their_neg = affect_counts(their_txt)
+    slope, trend = valence_trend(txt)
+
+    # we-talk (first person plural per 1k tokens)
+    WE = {"we", "us", "our", "ours", "ourselves"}
+    def we_per_1k(ms):
+        toks = [w for m in ms for w in tokens(m["content"])]
+        if not toks:
+            return 0.0
+        return round(1000 * sum(1 for w in toks if w in WE) / len(toks), 2)
+
+    # linguistic extras
+    def lex_counts(ms, lex):
+        return sum(count_lex(m["content"].lower(), lex) for m in ms)
 
     active_hours = defaultdict(int)
-    for m in valid:
-        hour = datetime.fromtimestamp(m["timestamp"]).hour
-        active_hours[str(hour)] += 1
+    for t in ts:
+        active_hours[str(datetime.fromtimestamp(t).hour)] += 1
+    daily = defaultdict(int)
+    for t in ts:
+        daily[datetime.fromtimestamp(t).strftime("%Y-%m-%d")] += 1
+    daily_trend = [{"date": k, "count": v} for k, v in sorted(daily.items())[-90:]]
+    dvals = list(daily.values())
+    if len(dvals) >= 2:
+        mean_d = sum(dvals) / len(dvals)
+        var = sum((v - mean_d) ** 2 for v in dvals) / len(dvals)
+        density_cv = round(math.sqrt(var) / mean_d, 3) if mean_d else 0.0
+    else:
+        density_cv = 0.0
+    late = {"me": 0, "them": 0}
+    for m in messages:
+        if 0 <= datetime.fromtimestamp(m["timestamp"]).hour < 4:
+            late[m["sender"]] += 1
 
-    daily_counts = defaultdict(int)
-    for m in valid:
-        day = datetime.fromtimestamp(m["timestamp"]).strftime("%Y-%m-%d")
-        daily_counts[day] += 1
-    daily_trend = [{"date": k, "count": v}
-                   for k, v in sorted(daily_counts.items())[-90:]]
-
-    type_counts = defaultdict(lambda: {"me": 0, "them": 0})
-    for m in valid:
-        type_counts[m["type"]][m["sender"]] += 1
+    def gn(ms, words):
+        return sum(1 for m in ms if any(w in m["content"].lower() for w in words))
 
     stats = {
-        "contact": contact_display,
+        "contact": contact,
         "platform": "imessage",
+        "relationship_status": args.relationship_status,
         "basic": {
-            "total_messages": total,
-            "my_messages": len(my_msgs),
-            "their_messages": len(their_msgs),
-            "my_ratio": round(len(my_msgs) / total, 3) if total > 0 else 0,
-            "their_ratio": round(len(their_msgs) / total, 3) if total > 0 else 0,
-            "date_range": [date_start, date_end],
-            "total_days": total_days,
-            "avg_daily": round(total / total_days, 1),
+            "total_messages": total, "my_messages": my_n, "their_messages": their_n,
+            "my_ratio": round(my_n / total, 3), "their_ratio": round(their_n / total, 3),
+            "date_range": [datetime.fromtimestamp(d0).strftime("%Y-%m-%d"),
+                           datetime.fromtimestamp(d1).strftime("%Y-%m-%d")],
+            "total_days": total_days, "active_days": active_days,
+            "avg_daily_active": round(total / active_days, 1),
         },
-        "initiative": {
-            "my_starts": my_starts,
-            "their_starts": their_starts,
+        "volume": {
+            "my_avg_words": my_w, "their_avg_words": their_w,
+            "my_avg_chars": avg_chars(my_txt), "their_avg_chars": avg_chars(their_txt),
+            "length_symmetry": length_symmetry,
+        },
+        "initiation": {
+            "my_starts": my_starts, "their_starts": their_starts,
             "my_start_ratio": round(my_starts / max(my_starts + their_starts, 1), 3),
+            "my_ends": my_ends, "their_ends": their_ends,
+            "my_end_ratio": round(my_ends / max(my_ends + their_ends, 1), 3),
+            "sessions": len(sess),
         },
-        "reply_speed": {
-            "my_avg_seconds": round(avg_my_reply),
-            "their_avg_seconds": round(avg_their_reply),
-            "my_avg_human": fmt_duration(avg_my_reply),
-            "their_avg_human": fmt_duration(avg_their_reply),
-            "speed_ratio": round(avg_their_reply / max(avg_my_reply, 1), 1),
+        "responsiveness": {
+            "my_median_sec": round(my_med), "their_median_sec": round(their_med),
+            "my_p90_sec": round(percentile(mine_lat, 0.9)),
+            "their_p90_sec": round(percentile(theirs_lat, 0.9)),
+            "my_median_human": fmt_duration(my_med), "their_median_human": fmt_duration(their_med),
+            "latency_asymmetry": round(their_med / max(my_med, 1), 2),
+            "my_question_rate": q_rate(my_txt), "their_question_rate": q_rate(their_txt),
         },
-        "message_length": {
-            "my_avg_chars": round(my_avg_len, 1),
-            "their_avg_chars": round(their_avg_len, 1),
-            "my_avg_words": round(my_avg_words, 1),
-            "their_avg_words": round(their_avg_words, 1),
+        "reciprocity": {
+            "turn_taking_balance": turn_taking(messages),
+            "my_double_text_rate": round(dbl["me"] / max(len(sess), 1), 3),
+            "their_double_text_rate": round(dbl["them"] / max(len(sess), 1), 3),
+            "my_double_texts": dbl["me"], "their_double_texts": dbl["them"],
+            "my_max_streak": streak["me"], "their_max_streak": streak["them"],
+            "my_unanswered": unans["me"], "their_unanswered": unans["them"],
         },
-        "bombing": bombing,
-        "cold_response": cold,
-        "unanswered": unanswered,
-        "goodnight": goodnight,
-        "tapbacks": tapbacks,
-        "read_receipts": read_receipts,
-        "late_night": late_night,
-        "active_hours": dict(active_hours),
-        "daily_trend": daily_trend,
-        "message_types": {k: dict(v) for k, v in type_counts.items()},
-        "linguistic": linguistics,
+        "lsm": lsm(txt),
+        "we_talk": {"my_we_per_1k": we_per_1k(my_txt), "their_we_per_1k": we_per_1k(their_txt)},
+        "affect": {
+            "my_positive": my_pos, "their_positive": their_pos,
+            "my_negative": my_neg, "their_negative": their_neg,
+            "my_pos_ratio": round(my_pos / max(my_pos + my_neg, 1), 3),
+            "their_pos_ratio": round(their_pos / max(their_pos + their_neg, 1), 3),
+            "my_enthusiasm": enthusiasm_score(my_txt),
+            "their_enthusiasm": enthusiasm_score(their_txt),
+            "valence_slope_per_1k": slope, "valence_trend": trend,
+        },
+        "engagement": {
+            "goodnight": {"me": gn(my_txt, GOODNIGHT_WORDS), "them": gn(their_txt, GOODNIGHT_WORDS)},
+            "goodmorning": {"me": gn(my_txt, GOODMORNING_WORDS), "them": gn(their_txt, GOODMORNING_WORDS)},
+            "tapbacks": tapbacks(messages),
+            "read_receipts": read_receipts(messages),
+            "late_night": {"me": late["me"], "them": late["them"]},
+        },
+        "temporal": {
+            "active_hours": dict(active_hours), "daily_trend": daily_trend,
+            "density_cv": density_cv,
+        },
+        "linguistic_extra": {
+            "hedging": {"me": lex_counts(my_txt, HEDGING_WORDS), "them": lex_counts(their_txt, HEDGING_WORDS)},
+            "conditional": {"me": lex_counts(my_txt, CONDITIONAL_MARKERS), "them": lex_counts(their_txt, CONDITIONAL_MARKERS)},
+            "dry_replies": {
+                "me": sum(1 for m in my_txt if m["content"].strip().lower().rstrip("!.") in DRY_WORDS),
+                "them": sum(1 for m in their_txt if m["content"].strip().lower().rstrip("!.") in DRY_WORDS),
+            },
+        },
     }
-
     stats["scores"] = compute_scores(stats)
+    stats["time_series"] = build_time_series(messages, bin_days=7)
 
-    # Repair initiations: after >24h of silence, who speaks first
-    repair_gap = 24 * 3600
-    me_repair = 0
-    them_repair = 0
-    prev_ts = valid[0]["timestamp"] if valid else 0
-    prev_sender = None
-    for m in valid:
-        gap = m["timestamp"] - prev_ts
-        if gap >= repair_gap and prev_sender is not None:
-            if m["sender"] == "me":
-                me_repair += 1
-            elif m["sender"] == "them":
-                them_repair += 1
-        prev_ts = m["timestamp"]
-        prev_sender = m["sender"]
-    stats["repair"] = {
-        "me_repair_count": me_repair,
-        "them_repair_count": them_repair,
-    }
-
-    # Last-30-day sub-stats (feeds the C3/C6 dual-threshold checks)
-    last_ts = max(timestamps) if timestamps else 0
-    cutoff_30d = last_ts - 30 * 86400
-    valid_30d = [m for m in valid if m["timestamp"] >= cutoff_30d]
-    if valid_30d:
-        me_30d = sum(1 for m in valid_30d if m["sender"] == "me")
-        them_30d = sum(1 for m in valid_30d if m["sender"] == "them")
-        total_30d = len(valid_30d)
-        conv_30d = detect_conversations(valid_30d)
-        me_starts_30d = sum(1 for c in conv_30d if c[0]["sender"] == "me")
-        them_starts_30d = sum(1 for c in conv_30d if c[0]["sender"] == "them")
-        me_repair_30d = 0
-        them_repair_30d = 0
-        prev_ts_30d = valid_30d[0]["timestamp"]
-        for m in valid_30d[1:]:
-            if m["timestamp"] - prev_ts_30d >= repair_gap:
-                if m["sender"] == "me":
-                    me_repair_30d += 1
-                elif m["sender"] == "them":
-                    them_repair_30d += 1
-            prev_ts_30d = m["timestamp"]
-        them_daily = defaultdict(int)
-        for m in valid_30d:
-            if m["sender"] == "them":
-                day = datetime.fromtimestamp(m["timestamp"]).strftime("%Y-%m-%d")
-                them_daily[day] += 1
-        daily_vals = list(them_daily.values())
-        if len(daily_vals) >= 2:
-            mean_d = sum(daily_vals) / len(daily_vals)
-            variance = sum((v - mean_d) ** 2 for v in daily_vals) / len(daily_vals)
-            cv = round(math.sqrt(variance) / mean_d, 3) if mean_d > 0 else 0.0
-        else:
-            cv = 0.0
-        stats["recent_30d"] = {
-            "me_messages": me_30d,
-            "them_messages": them_30d,
-            "total_messages": total_30d,
-            "me_initiation_ratio": round(me_starts_30d / max(me_starts_30d + them_starts_30d, 1), 3),
-            "them_initiation_ratio": round(them_starts_30d / max(me_starts_30d + them_starts_30d, 1), 3),
-            "me_repair_count": me_repair_30d,
-            "them_repair_count": them_repair_30d,
-            "them_message_density_cv": cv,
+    # Window snapshot: call it "recent 30 days" only for ongoing/pursuing.
+    # For ended relationships this exact same slice is named "final month".
+    cutoff = d1 - 30 * 86400
+    window = [m for m in messages if m["timestamp"] >= cutoff]
+    key = "recent_30d" if args.relationship_status in ("ongoing", "pursuing") else "final_month"
+    stats["recent_30d"] = None
+    stats["final_month"] = None
+    if window:
+        r_txt = text_messages(window)
+        r_sess = sessions(window)
+        r_me = sum(1 for m in window if m["sender"] == "me")
+        stats[key] = {
+            "label": "last 30 days" if key == "recent_30d" else "final month before the cutoff",
+            "total_messages": len(window),
+            "my_ratio": round(r_me / len(window), 3),
+            "my_start_ratio": round(sum(1 for c in r_sess if c[0]["sender"] == "me") / max(len(r_sess), 1), 3),
+            "lsm_overall": lsm(r_txt)["overall"],
+            "valence_trend": valence_trend(r_txt)[1],
         }
-    else:
-        stats["recent_30d"] = None
 
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
     with open(args.output, "w", encoding="utf-8") as f:
         json.dump(stats, f, ensure_ascii=False, indent=2)
 
-    s = stats["scores"]
-    print(f"[+] Done: effort={s['simp_index']} loved={s['loved_index']} dry={s['cold_index']}", file=sys.stderr)
-    print(json.dumps({"status": "ok", "scores": stats["scores"]}))
+    sc = stats["scores"]
+    print(f"[+] Done: pursuit={sc['pursuit_index']} investment={sc['investment_index']} "
+          f"sync={sc['sync_index']} (LSM={stats['lsm']['overall']})", file=sys.stderr)
+    print(json.dumps({"status": "ok", "scores": sc, "lsm": stats["lsm"]["overall"]}))
 
 
 if __name__ == "__main__":

@@ -2,8 +2,9 @@
 
 A little tool that reads one of your **iMessage** conversations and tells you,
 as honestly as the data allows, what's actually going on in it — how one-sided
-the effort is, who's chasing whom, the attachment dynamics, the red flags — and
-turns it all into a clean, shareable report.
+the effort is, who's chasing whom, when the rhythm changed, and what the arc of
+the relationship looked like over time — then turns it all into a clean,
+shareable report.
 
 It works on a **current** situation *and* on an **ex**. Point it at an old
 thread to run a full post-mortem on a relationship that already ended: it will
@@ -15,22 +16,34 @@ below.
 > only thing that ever gets sent anywhere is the slice of chat text the AI
 > reads during the analysis step — and you choose that.
 
-This is a from-scratch adaptation of the methodology and statistics from the
-open-source [she-love-me](https://github.com/863401402/she-love-me) project,
-rebuilt for iMessage and Western dating norms.
+The analysis is built around its own framework: relationship time-series
+replay, linguistic synchrony, emotional coregulation, investment, attachment
+dimensions, responsiveness, and narrative turning points. It is not just a
+static "does she like me?" score — it tries to reconstruct the story of the
+relationship over time.
 
 ## What you get
 
-- **A scorecard** — Effort (how hard you're chasing), Loved (how into you they
-  are), and Dryness (how cold they run), each 0–100.
-- **Hard stats** — message share, who starts conversations, reply-speed gap,
-  double-texting streaks, dry one-word replies, who says goodnight first,
-  tapbacks, left-on-read behavior, late-night texting, and more.
-- **A psychological read** — attachment styles, love languages, Sternberg's
-  love triangle, Gottman's Four Horsemen, pursue-withdraw loops, and a
-  behavior→need decoder — every claim tied to an actual quote.
-- **A game plan** — what to stop doing, what to start doing (with sample things
-  to actually send), and a clear walk-away point.
+- **A scorecard** — Pursuit (how hard you're carrying the ball), Investment
+  (what actually comes back), and Sync (how well the two rhythms match), each
+  0–100.
+- **Advanced stats** — initiation and termination, median/p90 reply latency,
+  question rates, turn-taking, double-texting, unanswered bids, tapbacks,
+  read receipts, late-night texting, Linguistic Style Matching, we-talk,
+  emotional volatility, and more.
+- **Relationship replay** — a time-series visualization of warmth, pursuit,
+  investment, sync, and "who carried the ball" over the life of the thread,
+  with annotations like a stock chart or match replay.
+- **A narrative arc** — chapters of the relationship over time: opening tone,
+  acceleration, peak mutuality, turbulence, turning point, and the current or
+  final state.
+- **Academic frameworks** — Investment Model, attachment anxiety/avoidance,
+  perceived partner responsiveness, linguistic alignment, we-talk, emotional
+  coregulation, relational turbulence, social penetration, and Gottman-style
+  repair/positivity.
+- **A clinical but entertaining prescription** — what to stop doing, what to
+  start doing, scripts you could actually send, and a short experiment with
+  success/exit criteria.
 - **A polished HTML report** you can keep.
 
 ## Requirements
@@ -46,7 +59,11 @@ rebuilt for iMessage and Western dating norms.
 
 ```bash
 npm install
+npm run check
 ```
+
+`@photon-ai/imessage-kit` is included as a normal npm dependency. People do
+**not** need to install it separately; `npm install` handles it.
 
 ## Quick start
 
@@ -58,12 +75,16 @@ node scripts/list_chats.mjs --top 30
 node scripts/extract_messages.mjs --contact "+12155551234" --output data/messages.json
 
 # 3. Crunch the numbers
-python3 scripts/stats_analyzer.py --input data/messages.json --output data/stats.json
+# First decide: ongoing, ended, or pursuing
+python3 scripts/stats_analyzer.py --input data/messages.json --output data/stats.json \
+  --relationship-status ongoing
 
 # 4. Sample the conversation for reading (preview ranges, then generate)
-python3 scripts/build_chat_history.py --input data/messages.json --preview
+python3 scripts/build_chat_history.py --input data/messages.json --preview \
+  --relationship-status ongoing
 python3 scripts/build_chat_history.py --input data/messages.json \
-  --output data/chat_history.txt --since 2026-01-01
+  --output data/chat_history.txt --since 2026-01-01 \
+  --relationship-status ongoing
 
 # 5. (AI step) read data/stats.json + data/chat_history.txt and write
 #    data/analysis.json following references/report-schema.md
@@ -83,14 +104,19 @@ including writing the `analysis.json` in step 5.
 ## Diagnosing an ex-relationship
 
 Already broke up? Run a post-mortem on the whole thing. Add `--until` with the
-date it ended so the analysis stops there — the "last 30 days" window then
-becomes **the final month of the relationship**, which is exactly where you see
-how and why it fell apart:
+date it ended so the analysis stops there. The tool will **not** call this
+"recent 30 days" — for an ended relationship, that slice is explicitly the
+**final month of the relationship**, which is exactly where you see how and why
+it fell apart:
 
 ```bash
 # Analyze everything up to the day it ended (e.g. 2025-12-31)
+python3 scripts/stats_analyzer.py --input data/messages.json --output data/stats.json \
+  --relationship-status ended
+
 python3 scripts/build_chat_history.py --input data/messages.json \
-  --output data/chat_history.txt --until 2025-12-31
+  --output data/chat_history.txt --until 2025-12-31 \
+  --relationship-status ended
 ```
 
 Everything else in the flow is the same. On an ended thread the report reads as
@@ -110,8 +136,7 @@ scripts/
   generate_html_report.py  stats + analysis → reports/*.html
 references/
   analysis-framework.md    the psychology (attachment, Sternberg, Gottman…)
-  risk-signals.md          the red-flag catalog
-  strategist-guide.md      how the advice is written
+  strategist-guide.md      clinical + entertaining advice style
   report-schema.md         exact analysis.json shape + scoring rules
   report-template.md       the summary layout
 SKILL.md                   the full step-by-step workflow for an AI agent
@@ -125,8 +150,6 @@ Use it to get clarity, not ammunition.
 
 ## Credits
 
-- Methodology & statistics adapted from
-  [she-love-me](https://github.com/863401402/she-love-me).
 - iMessage access via [Photon](https://photon.codes) —
   [`@photon-ai/imessage-kit`](https://github.com/photon-hq/imessage-kit).
 
