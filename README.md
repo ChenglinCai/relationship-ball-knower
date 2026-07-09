@@ -1,13 +1,9 @@
-# She Loves Me Not
+# Relationship Ball Knower
 
 A little tool that reads one of your **iMessage** conversations and tells you,
 as honestly as the data allows, what's actually going on in it — how one-sided
 the effort is, who's chasing whom, the attachment dynamics, the red flags — and
 turns it all into a clean, shareable report.
-
-It's built for **American texting and dating**: the talking stage,
-situationships, the "define the relationship" (DTR) conversation, double
-texting, dry replies, getting left on read, tapbacks, unsent messages.
 
 > **Everything happens on your Mac.** Your messages never leave the device. The
 > only thing that ever gets sent anywhere is the slice of chat text the AI

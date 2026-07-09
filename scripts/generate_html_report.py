@@ -660,7 +660,7 @@ def render_html(stats, analysis, contact_name):
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>She Loves Me Not · {escape_html(contact_name)}</title>
+<title>Relationship Ball Knower · {escape_html(contact_name)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -1664,7 +1664,7 @@ def render_html(stats, analysis, contact_name):
 <!-- Hero -->
 <header class="hero">
   <p class="hero-eyebrow">Deep Relationship Analysis</p>
-  <h1 class="hero-title">She Loves Me Not</h1>
+  <h1 class="hero-title">Relationship Ball Knower</h1>
   <p class="hero-contact">Your texts with <span>{escape_html(contact_name)}</span></p>
   <p class="hero-date">{date_range[0]} — {date_range[1]} · {total_days} days · {basic.get('total_messages', 0):,} messages</p>
 </header>
@@ -1891,7 +1891,7 @@ def render_html(stats, analysis, contact_name):
     <p class="section-label">The verdict</p>
     <div class="verdict-card">
       <div class="verdict-meta-row">
-        <span class="verdict-type-badge">She Loves Me Not · Deep Analysis</span>
+        <span class="verdict-type-badge">Relationship Ball Knower · Deep Analysis</span>
         {f'<span class="verdict-trend-badge">{trend_icon} {relationship_trend}</span>' if relationship_trend else ''}
       </div>
       <div class="verdict-type">{relationship_type}</div>

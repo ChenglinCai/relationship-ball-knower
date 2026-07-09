@@ -1,5 +1,5 @@
 ---
-name: she-loves-me-not
+name: relationship-ball-knower
 description: >-
   Analyze an iMessage conversation to read romantic interest, attachment
   dynamics, effort asymmetry, and red flags, then produce a styled HTML
@@ -10,7 +10,7 @@ description: >-
   double texting, dry replies, tapbacks, left-on-read).
 ---
 
-# She Loves Me Not — iMessage Relationship Analysis
+# Relationship Ball Knower — iMessage Relationship Analysis
 
 Reads a local iMessage thread with [Photon's iMessage kit](https://photon.codes/docs/advanced-kits/imessage/introduction),
 turns it into hard statistics, layers an evidence-anchored psychological

@@ -5,7 +5,7 @@ When running Step 9, show the user the verdict summary in this Markdown format.
 ---
 
 ```markdown
-## 🔍 She Loves Me (Not) · Deep Analysis Report
+## 🔍 Relationship Ball Knower · Deep Analysis Report
 
 **Subject:** [contact name]
 **Date:** [today's date]

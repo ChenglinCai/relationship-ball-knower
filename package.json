@@ -1,7 +1,7 @@
 {
-  "name": "she-loves-me-not",
+  "name": "relationship-ball-knower",
   "version": "1.0.0",
-  "description": "Local iMessage relationship analysis — reads a thread, computes texting stats, and renders a styled report. Framed for American dating.",
+  "description": "Local iMessage relationship analysis — reads a thread, computes texting stats, and renders a styled report.",
   "scripts": {
     "list": "node scripts/list_chats.mjs",
     "extract": "node scripts/extract_messages.mjs"
