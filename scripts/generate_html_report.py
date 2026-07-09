@@ -118,6 +118,39 @@ def _event_index(labels, date_str):
     return best
 
 
+def _extract_warmth_series(pts):
+    """Warmth 0–100 for chart; handles legacy stats missing warmth_norm."""
+    raw = []
+    for p in pts:
+        if p.get("warmth_norm") is not None:
+            raw.append(float(p["warmth_norm"]))
+        elif p.get("warmth") is not None:
+            raw.append(float(p["warmth"]))
+        else:
+            raw.append(None)
+    nums = [v for v in raw if v is not None]
+    if not nums:
+        return [50.0] * len(pts)
+    if max(nums) <= 1.5 and min(nums) >= -1.5:
+        lo, hi = min(nums), max(nums)
+        span = max(hi - lo, 0.02)
+        return [round(max(0, min(100, (v - lo) / span * 100)), 1) if v is not None else 50.0 for v in raw]
+    return [round(v, 1) if v is not None else 50.0 for v in raw]
+
+
+def _extract_connection_series(pts):
+    """Connection 0–100; derives from sync + investment when missing."""
+    out = []
+    for p in pts:
+        c = p.get("connection")
+        if c is None and p.get("sync") is not None and p.get("investment") is not None:
+            c = round((float(p["sync"]) + float(p["investment"])) / 2, 1)
+        out.append(round(float(c), 1) if c is not None else None)
+    nums = [v for v in out if v is not None]
+    fallback = round(sum(nums) / len(nums), 1) if nums else 50.0
+    return [v if v is not None else fallback for v in out]
+
+
 def build_replay_chart(stats, analysis):
     ts = stats.get("time_series", {})
     pts = ts.get("points", [])
@@ -163,9 +196,9 @@ def build_replay_chart(stats, analysis):
         "bin_days": bin_days,
         "bin_label": bin_label,
         "labels": [p.get("start", "")[:7] if bin_days >= 28 else p.get("start", "") for p in pts],
-        "warmth": [p.get("warmth_norm", 50) for p in pts],
-        "connection": [p.get("connection", 0) for p in pts],
-        "volume": [p.get("msg_volume", 0) for p in pts],
+        "warmth": _extract_warmth_series(pts),
+        "connection": _extract_connection_series(pts),
+        "volume": [p.get("msg_volume", p.get("count", 0)) for p in pts],
         "intensity": [p.get("intensity_delta", 0) for p in pts],
         "events": events,
         "phases": phases,
@@ -273,6 +306,7 @@ def render_time_series_section(replay_js, phases_html="", headline=""):
           <button type="button" class="replay-btn ghost" id="replayPause" style="display:none">⏸ Pause</button>
           <input type="range" id="replaySlider" min="0" max="0" value="0" class="replay-slider"/>
           <span id="replayCursor" class="replay-cursor"></span>
+          <span id="replayStats" class="replay-stats"></span>
         </div>
         <div class="chart-card">
           <div class="chart-title" id="replayBinLabel">Long-term trend</div>
@@ -347,27 +381,22 @@ def render_time_series_script(replay_js):
   if (binLabel) binLabel.textContent = 'Long-term trend (' + (r.bin_label || 'aggregated') + ')';
   const narrative = document.getElementById('replayNarrative');
   const phaseTitle = document.getElementById('replayPhaseTitle');
+  const statsReadout = document.getElementById('replayStats');
+  function labelDate(lab) {{
+    if (!lab) return '';
+    if (lab.length >= 10) return lab.slice(0, 10);
+    if (lab.length === 7) return lab + '-15';
+    return lab;
+  }}
   function phaseAt(idx) {{
-    const lab = r.labels[idx];
-    if (!r.phases) return {{title:'', summary:''}};
+    const ld = labelDate(r.labels[idx]);
+    if (!r.phases || !ld) return {{title:'', summary:''}};
     for (const p of r.phases) {{
-      const s = (p.start || '').slice(0,7), e = (p.end || '').slice(0,7);
-      if (lab >= s && lab <= e) return {{title: p.title || '', summary: p.summary || ''}};
+      const s = (p.start || '').slice(0, 10);
+      const e = (p.end || '').slice(0, 10);
+      if (ld >= s && ld <= e) return {{title: p.title || '', summary: p.summary || ''}};
     }}
     return {{title:'', summary:''}};
-  }}
-
-  const ribbon = document.getElementById('intensityRibbon');
-  if (ribbon && r.intensity) {{
-    r.intensity.forEach((v, i) => {{
-      const bar = document.createElement('div');
-      bar.className = 'intensity-bar';
-      bar.dataset.idx = i;
-      const mag = Math.min(1, Math.abs(v) / 100);
-      bar.title = v >= 0 ? 'You-led +' + v : 'They-led ' + v;
-      bar.style.background = v >= 0 ? 'rgba(236,72,153,'+(0.15+mag*0.75)+')' : 'rgba(59,130,246,'+(0.15+mag*0.75)+')';
-      ribbon.appendChild(bar);
-    }});
   }}
 
   let timer = null;
@@ -375,6 +404,7 @@ def render_time_series_script(replay_js):
     idx = Math.max(0, Math.min(r.labels.length - 1, idx));
     slider.value = idx;
     if (cursor) cursor.textContent = r.labels[idx];
+    if (statsReadout) statsReadout.textContent = 'Warmth ' + r.warmth[idx] + ' · Connection ' + r.connection[idx] + ' · Msgs ' + r.volume[idx];
     const ph = phaseAt(idx);
     if (phaseTitle) phaseTitle.textContent = ph.title || '';
     if (narrative) narrative.textContent = ph.summary || '';
@@ -1670,6 +1700,7 @@ def render_html(stats, analysis, contact_name):
   .replay-btn.ghost {{ background: transparent; border: 1px solid var(--border); color: var(--text-muted); }}
   .replay-slider {{ flex: 1; min-width: 120px; accent-color: var(--accent-1); }}
   .replay-cursor {{ font-size: 11px; color: var(--text-muted); min-width: 88px; }}
+  .replay-stats {{ font-size: 11px; color: var(--text-muted); margin-left: auto; white-space: nowrap; }}
   .replay-chart-wrap {{ height: 300px; }}
   .replay-events {{ background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; max-height: 420px; overflow-y: auto; }}
   .replay-events-title {{ font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-subtle); margin-bottom: 12px; }}

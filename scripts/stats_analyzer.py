@@ -462,7 +462,6 @@ def window_features(win):
         "question_balance": round(their_q - my_q, 3),
         "turn_taking": turn_taking(win),
         "warmth": warmth,
-        "warmth_norm": round(max(0, min(100, (warmth + 1) * 50)), 1),
         "volatility": volatility,
         "emotion_ar1": autocorr(vals),
         "lsm": l["overall"],
@@ -483,6 +482,20 @@ def pick_bin_days(start_ts, end_ts):
     if span > 90:
         return 14
     return 7
+
+
+def finalize_time_series(points):
+    """Min-max warmth across the relationship so the chart shows real movement."""
+    if not points:
+        return
+    warmths = [p.get("warmth", 0) for p in points]
+    lo, hi = min(warmths), max(warmths)
+    span = max(hi - lo, 0.02)
+    for p in points:
+        p["warmth_norm"] = round(max(0, min(100, (p.get("warmth", 0) - lo) / span * 100)), 1)
+        p.setdefault("msg_volume", p.get("count", 0))
+        if p.get("connection") is None:
+            p["connection"] = round((p.get("sync", 0) + p.get("investment", 0)) / 2, 1)
 
 
 def build_time_series(messages, bin_days=None):
@@ -532,6 +545,7 @@ def build_time_series(messages, bin_days=None):
                 "why": f"Warmth dropped sharply from {biggest_drop[1]['start']} to {biggest_drop[2]['start']}."
             })
 
+    finalize_time_series(points)
     return {"bin_days": bin_days, "points": points, "annotations": annotations}
 
 
